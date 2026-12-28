@@ -1,0 +1,28 @@
+name: snappy-plugin-manager
+x-labels: &labels
+  local.repo: non7top/snappy-plugin-manager
+
+services:
+  composer:
+    image: composer:2
+    labels: {<<: *labels, local.purpose: vendor runtime dependencies, local.lifecycle: disposable}
+    user: "${DOCKER_UID:?}:${DOCKER_GID:?}"
+    environment:
+      COMPOSER_HOME: /tmp/composer
+    working_dir: /repo/snappy-plugin-manager
+    volumes: [".:/repo"]
+    entrypoint: ["composer"]
+
+  lint:
+    image: python:3.15
+    labels: {<<: *labels, local.purpose: lint, local.lifecycle: disposable}
+    user: "${DOCKER_UID:?}:${DOCKER_GID:?}"
+    environment:
+      HOME: /tmp
+    working_dir: /repo
+    volumes: [".:/repo"]
+    command: ["sh", "-c", "pip install -q --user pre-commit && /tmp/.local/bin/pre-commit run --all-files"]
+
+networks:
+  default:
+    labels: {<<: *labels, local.purpose: build, local.lifecycle: disposable}

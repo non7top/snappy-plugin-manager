@@ -1,0 +1,51 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps
+    groups:
+      github-actions:
+        patterns: ["*"]
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps
+    groups:
+      pre-commit:
+        patterns: ["*"]
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps
+    groups:
+      compose:
+        patterns: ["*"]
+  - package-ecosystem: docker-compose
+    directory: /test
+    ignore:
+      # the php:8.6-cli image lacks mbstring, which SnappyMail requires
+      - dependency-name: php
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps
+    groups:
+      compose:
+        patterns: ["*"]
+  - package-ecosystem: composer
+    directory: /snappy-plugin-manager
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps
+    groups:
+      composer:
+        patterns: ["*"]
