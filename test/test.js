@@ -1,0 +1,89 @@
+const puppeteer = require('/project/node_modules/puppeteer');
+
+const URL = 'http://web:8000/?admin';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const [password, mode] = process.argv.slice(2);
+let failed = 0;
+const check = (name, ok, extra = '') => {
+	ok || ++failed;
+	console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${extra}`);
+};
+const row = (page, name) => page.evaluate(n => {
+	const tr = document.querySelector(`tr[data-plugin="${n}"]`);
+	const shown = s => null !== tr.querySelector(s).offsetParent;
+	return tr && {
+		status: tr.querySelector('.spm-status').textContent,
+		installed: tr.querySelector('.spm-installed').textContent,
+		text: tr.textContent,
+		install: shown('.spm-install') && tr.querySelector('.spm-install').textContent,
+		uninstall: shown('.spm-uninstall')
+	};
+}, name);
+const waitRow = async (page, name, test, timeout = 200000) => {
+	for (const end = Date.now() + timeout; Date.now() < end; await sleep(500)) {
+		const data = await row(page, name);
+		if (data && test(data)) {
+			return data;
+		}
+	}
+	const errors = await page.evaluate(() => [...document.querySelectorAll('.spm-error')].map(e => e.textContent));
+	await page.screenshot({ path: `/shots/${mode}.png` });
+	throw new Error(`timeout on ${name}: ${JSON.stringify(await row(page, name))} ${errors.join('; ')}`);
+};
+
+(async () => {
+	const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox'] });
+	try {
+		const page = await browser.newPage();
+		page.on('pageerror', e => console.log('page error:', e.message));
+		page.on('dialog', d => d.accept());
+		await page.goto(URL, { waitUntil: 'domcontentloaded' });
+		await page.waitForSelector('input[type=password]', { visible: true });
+
+		// plugin actions are reachable from outside the admin panel, so they must check the login themselves
+		const denied = await page.evaluate(async () => {
+			const token = rl.settings.app('token');
+			const response = await fetch('/?/Json/&q[]=/0/', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', 'X-SM-Token': token },
+				body: JSON.stringify({ Action: 'PluginSpmUninstall', name: 'yandex-smartcaptcha' })
+			});
+			return response.json();
+		});
+		check('refused without admin login', !denied.Result && 102 === denied.code, JSON.stringify(denied));
+
+		await page.type('input[name=Login], input[name=Email], input[type=text]', 'admin');
+		await page.type('input[type=password]', password);
+		await page.keyboard.press('Enter');
+		await sleep(3000);
+		await page.goto(URL + '#/plugin-manager', { waitUntil: 'domcontentloaded' });
+		await page.waitForSelector('tr[data-plugin]');
+		await page.waitForSelector('.spm-check:not([disabled])', { visible: true });
+		await page.click('.spm-check');
+
+		if ('install' === mode) {
+			const fresh = await waitRow(page, 'cache-browser', r => 'not installed' === r.status);
+			check('release offered', 'Install' === fresh.install && !fresh.uninstall);
+			check('repository description shown', /SnappyMail/i.test(fresh.text), fresh.text.replace(/\s+/g, ' '));
+			const foreign = await row(page, 'yandex-smartcaptcha');
+			check('plugin installed by hand is left alone', /not managed/.test(foreign.status) && !foreign.install && !foreign.uninstall);
+			await page.click('tr[data-plugin="cache-browser"] .spm-install');
+			const done = await waitRow(page, 'cache-browser', r => 'up to date' === r.status);
+			check('installed and verified', !!done.installed && done.uninstall, done.installed);
+		} else {
+			const old = await waitRow(page, 'cache-browser', r => 'update available' === r.status);
+			check('update offered', 'Update' === old.install);
+			await page.click('tr[data-plugin="cache-browser"] .spm-install');
+			const done = await waitRow(page, 'cache-browser', r => 'up to date' === r.status);
+			check('updated', '0.0.1' !== done.installed, done.installed);
+			await page.screenshot({ path: '/shots/list.png' });
+			await page.click('tr[data-plugin="cache-browser"] .spm-uninstall');
+			const gone = await waitRow(page, 'cache-browser', r => 'not installed' === r.status);
+			check('uninstalled', !gone.installed && !gone.uninstall);
+		}
+	} catch (e) {
+		check(mode, false, e.message);
+	}
+	await browser.close();
+	process.exit(failed ? 1 : 0);
+})();

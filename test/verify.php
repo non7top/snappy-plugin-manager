@@ -1,0 +1,149 @@
+<?php
+// Feeds the installer altered downloads of a real release; each must be refused.
+
+$_ENV['SNAPPYMAIL_INCLUDE_AS_API'] = true;
+require '/app/index.php';
+$plugin = APP_PLUGINS_PATH . 'snappy-plugin-manager';
+require "{$plugin}/vendor/autoload.php";
+require "{$plugin}/lib/Installer.php";
+
+$repo = 'non7top/snappymail-cache-browser';
+$config = "https://github.com/{$repo}";
+
+class Tampered extends \SnappyPluginManager\Installer
+{
+	public ?\Closure $change = null;
+
+	protected function get(string $url): string
+	{
+		return ($this->change)($url, parent::get($url));
+	}
+
+	public ?string $signer = null;
+
+	protected function verify(string $archive, string $bundle, string $repo): void
+	{
+		parent::verify($archive, $bundle, $this->signer ?? $repo);
+	}
+}
+
+$failed = 0;
+$installer = new Tampered();
+$installer->change = fn($url, $body) => $body;
+$version = $installer->list($config, true)['plugins'][0]['versions'][0];
+
+$cases = array(
+	'altered archive' => array(fn($url, $body) => \str_ends_with($url, '.tgz') ? "{$body}x" : $body, null),
+	'signature of another repository' => array(fn($url, $body) => $body, 'non7top/snappymail-yandex-smartcaptcha'),
+);
+foreach ($cases as $case => [$change, $signer]) {
+	$installer->change = $change;
+	$installer->signer = $signer;
+	try {
+		$installer->install($config, $repo, $version);
+		echo "FAIL {$case}: installed\n";
+		++$failed;
+	} catch (\K2gl\Sigstore\Exception\SigstoreException $e) {
+		echo "PASS {$case}: {$e->getMessage()}\n";
+	}
+}
+// crafted archives: the signature step is stubbed, everything after it is real
+class Crafted extends \SnappyPluginManager\Installer
+{
+	public string $repo = 'test/snappymail-night';
+	public string $version = '1.0.0';
+	public string $archive = '';
+
+	protected function verify(string $archive, string $bundle, string $repo): void
+	{
+	}
+
+	protected function get(string $url): string
+	{
+		$name = static::pluginName($this->repo);
+		$file = "https://github.com/{$this->repo}/releases/download/v{$this->version}/{$name}-{$this->version}.tgz";
+		if (\str_ends_with($url, '/releases?per_page=50')) {
+			return \json_encode(array(array('tag_name' => "v{$this->version}", 'assets' => array(
+				array('name' => \basename($file), 'browser_download_url' => $file),
+				array('name' => \basename($file) . '.cosign.bundle', 'browser_download_url' => "{$file}.cosign.bundle")
+			))));
+		}
+		return $file === $url ? $this->archive : \json_encode(array('full_name' => $this->repo));
+	}
+}
+
+/** @param array<string, string|array{string}> $entries a string is a file, an array a link to its target */
+function tgz(array $entries): string
+{
+	$tar = '';
+	foreach ($entries as $name => $body) {
+		$link = \is_array($body) ? $body[0] : '';
+		$body = \is_array($body) ? '' : $body;
+		$header = \str_pad($name, 100, "\0") . \str_repeat("\0", 24) . \sprintf("%011o\0", \strlen($body))
+			. \str_repeat("\0", 20) . ($link ? '2' : '0') . $link;
+		$tar .= \str_pad($header, 512, "\0") . ($body ? \str_pad($body, (\strlen($body) + 511) & ~511, "\0") : '');
+	}
+	return \gzencode($tar . \str_repeat("\0", 1024));
+}
+
+$themes = new Crafted();
+$url = 'https://github.com/test/snappymail-night';
+$install = fn() => $themes->install($url, 'test/snappymail-night', '1.0.0');
+$check = function (string $case, bool $ok) use (&$failed) {
+	echo ($ok ? 'PASS' : 'FAIL') . " {$case}\n";
+	$failed += !$ok;
+};
+$target = APP_INDEX_ROOT_PATH . 'themes/night';
+$good = array('night/styles.css' => 'body{}', 'night/VERSION' => "1.0.0\n", 'night/images/a.svg' => '<svg/>');
+
+foreach (array(
+	'path traversal' => $good + array('night/../../evil.css' => ''),
+	'absolute path' => $good + array('/tmp/evil.css' => ''),
+	'symbolic link' => $good + array('night/link.css' => array('/etc/passwd')),
+	'theme with PHP' => $good + array('night/images/x.php' => '<?php'),
+	'theme with .htaccess' => $good + array('night/.htaccess' => ''),
+	'theme of another version' => array('night/VERSION' => '0.9.0') + $good,
+	'file outside the theme' => $good + array('other/a.css' => '')
+) as $case => $files) {
+	$themes->archive = tgz($files);
+	try {
+		$install();
+		$check("{$case} refused", false);
+	} catch (\RuntimeException $e) {
+		$check("{$case} refused: {$e->getMessage()}", !\is_dir($target));
+	}
+}
+
+$themes->archive = tgz($good);
+$install();
+$check('theme installed', \is_file("{$target}/images/a.svg"));
+$check('theme known to SnappyMail', \in_array('night@custom', \RainLoop\Api::Actions()->GetThemes()));
+$install();
+$check('theme reinstalled without leftovers', 1 === \count(\glob(APP_INDEX_ROOT_PATH . 'themes/{,.}[!.]*', \GLOB_BRACE)));
+$themes->uninstall('night');
+$check('theme uninstalled', !\is_dir($target));
+
+$self = new Crafted();
+$self->repo = 'non7top/snappy-plugin-manager';
+$self->version = '0.0.0';
+$self->archive = \file_get_contents('/app/self.tgz');
+$self->install("https://github.com/{$self->repo}", $self->repo, $self->version);
+$check('updates itself', \is_file("{$plugin}/vendor/autoload.php") && \is_file("{$plugin}/.snappy-plugin-manager.json"));
+
+$errors = $installer->list(\implode("\n", array(
+	'https://github.com/owner/..',
+	'https://github.com/../etc',
+	'https://github.com/owner/repo/../../x',
+	'https://github.com/owner/%2e%2e',
+	'https://github.com.example.org/owner/repo',
+	'http://github.com/owner/repo',
+	'https://user@github.com/owner/repo'
+)), false);
+$check('odd repository URLs refused', 7 === \count($errors['errors'])
+	&& !\array_filter($errors['plugins'], fn($p) => $p['configured']));
+
+if (\is_file(APP_PRIVATE_DATA . 'evil.css') || \is_file('/tmp/evil.css') || \is_dir(APP_PLUGINS_PATH . 'cache-browser') || \glob(APP_PRIVATE_DATA . 'snappy-plugin-manager-*')) {
+	echo "FAIL refused package left files behind\n";
+	++$failed;
+}
+exit($failed ? 1 : 0);

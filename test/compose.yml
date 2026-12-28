@@ -1,0 +1,36 @@
+name: snappy-plugin-manager-test
+x-labels: &labels
+  local.repo: non7top/snappy-plugin-manager
+  local.purpose: snappymail plugin manager test
+  local.lifecycle: disposable
+
+services:
+  web:
+    image: php:8.3-cli
+    labels: *labels
+    user: "${DOCKER_UID:?}:${DOCKER_GID:?}"
+    environment:
+      PHP_CLI_SERVER_WORKERS: "4"
+    volumes:
+      - ${WORK:?}/snappymail:/app
+      - .:/test:ro
+    # without this an unanswered AAAA lookup costs SnappyMail about 8s per request
+    dns_opt: ["timeout:2", "attempts:2"]
+    command: ["php", "-S", "0.0.0.0:8000", "-t", "/app"]
+
+  browser:
+    image: mcp/puppeteer:latest
+    labels: *labels
+    user: "${DOCKER_UID:?}:${DOCKER_GID:?}"
+    working_dir: /project
+    environment:
+      HOME: /tmp
+    volumes:
+      - .:/test:ro
+      - ${WORK:?}/shots:/shots
+    entrypoint: ["node", "/test/test.js"]
+    depends_on: [web]
+
+networks:
+  default:
+    labels: *labels
