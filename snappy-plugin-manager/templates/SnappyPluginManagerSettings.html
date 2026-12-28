@@ -1,0 +1,36 @@
+<div class="form-horizontal">
+	<div class="legend">Plugin Manager</div>
+	<p>Repositories are set in the settings of this plugin under Extensions. New plugins are enabled there too; a new theme appears as name@custom in the theme list.</p>
+	<p>
+		<button type="button" class="btn spm-check" data-bind="click: check, disable: busy">Check for updates</button>
+		<i class="icon-spinner" data-bind="visible: busy"></i>
+	</p>
+	<div data-bind="foreach: errors">
+		<div class="alert spm-error" data-bind="text: $data"></div>
+	</div>
+	<table class="table table-hover table-bordered">
+		<thead>
+			<tr><th>Plugin or theme</th><th>Installed</th><th>Release</th><th></th></tr>
+		</thead>
+		<tbody data-bind="foreach: plugins">
+			<tr data-bind="attr: { 'data-plugin': name }">
+				<td>
+					<a target="_blank" rel="noreferrer" data-bind="text: name, attr: { href: url }"></a>
+					<div data-bind="text: description"></div>
+					<small data-bind="text: type"></small>
+					<small class="spm-status" data-bind="text: status"></small>
+				</td>
+				<td class="spm-installed" data-bind="text: installed"></td>
+				<td>
+					<select data-bind="visible: canInstall, options: versions, value: version, disable: $parent.busy"></select>
+				</td>
+				<td>
+					<button type="button" class="btn spm-install"
+						data-bind="visible: canInstall, text: label, disable: $parent.busy, click: p => $parent.install(p)"></button>
+					<button type="button" class="btn spm-uninstall"
+						data-bind="visible: managed, disable: $parent.busy, click: p => $parent.uninstall(p)">Uninstall</button>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+</div>
