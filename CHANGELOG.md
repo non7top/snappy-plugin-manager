@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.0](https://github.com/non7top/snappy-plugin-manager/compare/v0.7.0...v0.8.0) (2026-12-29)
+
+
+### Features
+
+* **admin:** mark releases as up to date or waiting for an update ([71310cd](https://github.com/non7top/snappy-plugin-manager/commit/71310cd0977a67bd1e9d98fbcc664090031bd8db))
+* **admin:** mark updates and stripe the tables ([5d3414c](https://github.com/non7top/snappy-plugin-manager/commit/5d3414c778ccd369d081ea36d9f69a0bbb137699))
+* **admin:** mark where each action starts and ends in the log ([c920405](https://github.com/non7top/snappy-plugin-manager/commit/c9204059a9099103bbef9f3d542fc97d1a2aace0))
+
+
+### Bug Fixes
+
+* **admin:** keep the release list in its column, frame actions in the log ([21612a2](https://github.com/non7top/snappy-plugin-manager/commit/21612a2f9abe21200ffe270118e42952b8b9a2b4))
+* **admin:** keep the release list inside its column ([36bcaf2](https://github.com/non7top/snappy-plugin-manager/commit/36bcaf24b999c55e44ad13b522e8ebf7e0211636))
+* **admin:** stripe the table rows ([ddcaf8c](https://github.com/non7top/snappy-plugin-manager/commit/ddcaf8c7de0b08624421be53bc47261c00769da3))
+
 ## [0.7.0](https://github.com/non7top/snappy-plugin-manager/compare/v0.6.0...v0.7.0) (2026-12-29)
 
 
