@@ -60,6 +60,8 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 		await page.waitForSelector('tr[data-plugin]');
 		await page.waitForSelector('.spm-check:not([disabled])', { visible: true });
 		await page.click('.spm-check');
+		const version = await page.$eval('.spm-version', e => e.textContent);
+		check('own version shown', /^\d+\.\d+\.\d+$/.test(version), version);
 
 		if ('install' === mode) {
 			const fresh = await waitRow(page, 'cache-browser', r => 'not installed' === r.status);

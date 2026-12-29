@@ -5,6 +5,7 @@ class SnappyPluginManagerPlugin extends \RainLoop\Plugins\AbstractPlugin
 	const
 		NAME        = 'Plugin Manager',
 		VERSION     = '0.2.0', // x-release-please-version
+		RELEASE     = '2026-12-28', // x-release-please-date
 		AUTHOR      = 'non7top',
 		URL         = 'https://github.com/non7top/snappy-plugin-manager',
 		LICENSE     = 'Apache-2.0',
@@ -49,7 +50,7 @@ class SnappyPluginManagerPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return $this->run(__FUNCTION__, 'SpmList', fn($installer) => $installer->list(
 			(string) $this->Config()->Get('plugin', 'repos', ''),
 			!empty($this->jsonParam('check'))
-		));
+		) + array('version' => self::VERSION));
 	}
 
 	public function DoInstall(): array

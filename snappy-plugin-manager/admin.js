@@ -9,6 +9,7 @@
 		constructor() {
 			this.plugins = ko.observableArray();
 			this.errors = ko.observableArray();
+			this.version = ko.observable('');
 			this.busy = ko.observable(false);
 			this.checked = false;
 		}
@@ -24,6 +25,7 @@
 		load(check) {
 			this.request('SpmList', { check: check ? 1 : 0 }, data => {
 				this.checked = check;
+				this.version(data.version);
 				this.errors(data.errors);
 				this.plugins(data.plugins.map(plugin => this.row(plugin)));
 			});
