@@ -20,34 +20,8 @@ Tested with SnappyMail 3.3.3.
 
 ## What a repository must provide
 
-| | |
-|---|---|
-| name | the repository name without `snappymail-theme-` (themes) or `snappymail-` (plugins): lowercase letters, digits, `-` |
-| description | the repository description |
-| versions | recent releases tagged `vX.Y.Z`; one marked as a prerelease counts too |
-| assets | `<name>-X.Y.Z.tgz` and `<name>-X.Y.Z.tgz.cosign.bundle` (`cosign sign-blob --bundle`) |
-| signer | `.github/workflows/release.yml` of the same repository |
-| archive | gzip tar made by GNU tar, plain files and folders below `<name>/` only |
-
-A plugin has `<name>/index.php` with `class <Name>Plugin` and `VERSION = 'X.Y.Z'`.
-
-A theme has `<name>/styles.css` or `styles.less` and `<name>/VERSION` containing
-`X.Y.Z`, and only static files (css, less, images, fonts, md, LICENSE, NOTICE).
-It is installed into `themes/<name>/` and selected as `<name>@custom`.
-Its repository must be named `snappymail-theme-<name>`, which puts it in the list of themes;
-such a repository cannot hold a plugin.
-
-A theme that needs plugins lists their folder names in `<name>/REQUIRES`, one per line:
-
-```
-avatars
-custom-settings-tab
-```
-
-When the theme is installed or updated, a missing plugin whose repository is in your list
-is installed (newest release, verified like any other) and enabled. Otherwise you get a
-warning, also for a plugin that is installed but disabled. The theme is installed either
-way, and disabling or removing a plugin later is not blocked.
+Releases with a signed `.tgz`, built by the repository's own release workflow.
+Names, archive layout and theme requirements are in [docs/contract.md](docs/contract.md).
 
 ## What it touches
 

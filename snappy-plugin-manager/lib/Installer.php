@@ -7,15 +7,7 @@ use K2gl\Sigstore\IdentityPolicy;
 use K2gl\Sigstore\SigstoreVerifier;
 use K2gl\Sigstore\TrustedRoot;
 
-/**
- * Repository contract for plugins and themes:
- *   name     repository "snappymail-theme-<name>" for a theme, "snappymail-<name>" or "<name>" for a plugin
- *   release  tag vX.Y.Z with <name>-X.Y.Z.tgz and <name>-X.Y.Z.tgz.cosign.bundle
- *   signer   .github/workflows/release.yml of the same repository
- *   plugin   <name>/index.php, class <Name>Plugin, VERSION = 'X.Y.Z'
- *   theme    <name>/styles.css or styles.less, <name>/VERSION holding X.Y.Z, static files only;
- *            optional <name>/REQUIRES naming the plugins it needs, one per line
- */
+/** What a repository must provide: docs/contract.md */
 class Installer
 {
 	// only plugins carrying this file were installed by us and may be changed
@@ -333,8 +325,10 @@ class Installer
 		$repo = $match[1];
 		\preg_match_all("#href=\"https://github\\.com/{$repo}/releases/tag/(v?(\\d+\\.\\d+\\.\\d+))\"#", $feed, $tags, \PREG_SET_ORDER);
 		$releases = array();
+		// a theme's archive is named like its repository, a plugin's like its folder
+		$asset = 'theme' === static::repoType($repo) ? \basename($repo) : $name;
 		foreach ($tags as [, $tag, $version]) {
-			$file = "https://github.com/{$repo}/releases/download/{$tag}/{$name}-{$version}.tgz";
+			$file = "https://github.com/{$repo}/releases/download/{$tag}/{$asset}-{$version}.tgz";
 			$releases[$version] = array('archive' => $file, 'bundle' => "{$file}.cosign.bundle");
 		}
 		\uksort($releases, fn($a, $b) => \version_compare($b, $a));

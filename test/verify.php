@@ -73,7 +73,8 @@ class Crafted extends \SnappyPluginManager\Installer
 			return parent::get($url);
 		}
 		$name = static::pluginName($this->repo);
-		$file = "https://github.com/{$this->repo}/releases/download/v{$this->version}/{$name}-{$this->version}.tgz";
+		$asset = \str_contains($this->repo, '/snappymail-theme-') ? \basename($this->repo) : $name;
+		$file = "https://github.com/{$this->repo}/releases/download/v{$this->version}/{$asset}-{$this->version}.tgz";
 		if (\str_ends_with($url, '/releases.atom')) {
 			return "<link href=\"https://github.com/{$this->repo}/releases\"/>"
 				. "<link href=\"https://github.com/{$this->repo}/releases/tag/v{$this->version}\"/>";
