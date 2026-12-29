@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.7.0](https://github.com/non7top/snappy-plugin-manager/compare/v0.6.0...v0.7.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* name a theme's archive like its repository
+
+### Features
+
+* name a theme's archive like its repository ([ef4e4fe](https://github.com/non7top/snappy-plugin-manager/commit/ef4e4fe25602696963236f2442cd34f15a2f1da0))
+* show which plugins a theme needs ([0ccb94a](https://github.com/non7top/snappy-plugin-manager/commit/0ccb94af0c3db41e794ad2b2e20d999d3032cd3b))
+
+
+### Bug Fixes
+
+* **admin:** line up the two tables and make the refresh button reddish ([6cf6383](https://github.com/non7top/snappy-plugin-manager/commit/6cf6383f60ce4673f69f8cdb4bf5e55995745154))
+* reload the page after the manager updates itself ([8844b18](https://github.com/non7top/snappy-plugin-manager/commit/8844b18709b41f19592403eea18cbc2116fd0523))
+
 ## [0.6.0](https://github.com/non7top/snappy-plugin-manager/compare/v0.5.0...v0.6.0) (2026-12-29)
 
 
