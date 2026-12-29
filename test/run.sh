@@ -44,4 +44,6 @@ run_browser update
 test ! -e "$D/plugins/cache-browser"
 grep -q 'By hand' "$D/plugins/yandex-smartcaptcha/index.php"
 
-compose exec -T -e PHP_INI_SCAN_DIR=:/tmp web php /test/verify.php
+# SnappyMail's exception handler exits 0, so the last line is required too
+compose exec -T -e PHP_INI_SCAN_DIR=:/tmp web php /test/verify.php | tee "$WORK/verify.log"
+grep -qx DONE "$WORK/verify.log"
