@@ -50,7 +50,7 @@ foreach ($cases as $case => [$change, $signer]) {
 // crafted archives: the signature step is stubbed, everything after it is real
 class Crafted extends \SnappyPluginManager\Installer
 {
-	public string $repo = 'test/snappymail-night';
+	public string $repo = 'test/snappymail-theme-night';
 	public string $version = '1.0.0';
 	public string $archive = '';
 
@@ -87,8 +87,8 @@ function tgz(array $entries): string
 }
 
 $themes = new Crafted();
-$url = 'https://github.com/test/snappymail-night';
-$install = fn() => $themes->install($url, 'test/snappymail-night', '1.0.0');
+$url = 'https://github.com/test/snappymail-theme-night';
+$install = fn() => $themes->install($url, 'test/snappymail-theme-night', '1.0.0');
 $check = function (string $case, bool $ok) use (&$failed) {
 	echo ($ok ? 'PASS' : 'FAIL') . " {$case}\n";
 	$failed += !$ok;
@@ -103,14 +103,15 @@ foreach (array(
 	'theme with PHP' => $good + array('night/images/x.php' => '<?php'),
 	'theme with .htaccess' => $good + array('night/.htaccess' => ''),
 	'theme of another version' => array('night/VERSION' => '0.9.0') + $good,
-	'file outside the theme' => $good + array('other/a.css' => '')
+	'file outside the theme' => $good + array('other/a.css' => ''),
+	'plugin in a theme repository' => array('night/index.php' => "<?php\nclass NightPlugin { const VERSION = '1.0.0'; }")
 ) as $case => $files) {
 	$themes->archive = tgz($files);
 	try {
 		$install();
 		$check("{$case} refused", false);
 	} catch (\RuntimeException $e) {
-		$check("{$case} refused: {$e->getMessage()}", !\is_dir($target));
+		$check("{$case} refused: {$e->getMessage()}", !\is_dir($target) && !\is_dir(APP_PLUGINS_PATH . 'night'));
 	}
 }
 
@@ -125,7 +126,7 @@ $check('theme uninstalled', !\is_dir($target));
 
 $refused = function (bool $takeOver) use ($themes, $url): bool {
 	try {
-		$themes->install($url, 'test/snappymail-night', '1.0.0', $takeOver);
+		$themes->install($url, 'test/snappymail-theme-night', '1.0.0', $takeOver);
 		return false;
 	} catch (\RuntimeException $e) {
 		return true;

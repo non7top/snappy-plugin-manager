@@ -9,7 +9,7 @@ use K2gl\Sigstore\TrustedRoot;
 
 /**
  * Repository contract for plugins and themes:
- *   name     repository name without the "snappymail-" prefix
+ *   name     repository name without "snappymail-theme-" (themes only) or "snappymail-"
  *   release  tag vX.Y.Z with <name>-X.Y.Z.tgz and <name>-X.Y.Z.tgz.cosign.bundle
  *   signer   .github/workflows/release.yml of the same repository
  *   plugin   <name>/index.php, class <Name>Plugin, VERSION = 'X.Y.Z'
@@ -104,6 +104,9 @@ class Installer
 
 			$this->extract($archive, "{$work}/out", $name);
 			$type = $this->assertPackage("{$work}/out", $name, $version);
+			if ('theme' !== $type && 0 === \stripos(\basename($repo), 'snappymail-theme-')) {
+				throw new \RuntimeException("{$repo} is named as a theme but holds a {$type}");
+			}
 			$marker = $this->marker($name);
 			$target = $this->dirs()[$type] . $name;
 			if ($marker ? $marker['type'] !== $type : ($takeOver ? !\is_dir($target) : \file_exists($target))) {
@@ -149,7 +152,7 @@ class Installer
 
 	public static function pluginName(string $repo): string
 	{
-		$name = \preg_replace('/^snappymail-/', '', \strtolower(\basename($repo)));
+		$name = \preg_replace('/^snappymail-(theme-)?/', '', \strtolower(\basename($repo)));
 		if (!\preg_match('/^[a-z0-9-]+$/D', $name)) {
 			throw new \RuntimeException("{$repo}: '{$name}' is not a valid plugin name");
 		}
