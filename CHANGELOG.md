@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/non7top/snappy-plugin-manager/compare/v0.4.0...v0.5.0) (2026-12-29)
+
+
+### Features
+
+* read releases from the public feed to spare the API limit, add a full refresh ([d4e86c4](https://github.com/non7top/snappy-plugin-manager/commit/d4e86c4411a078d50ce59f90929d635164fb578a))
+* read releases from the public feed to spare the API limit, add a full refresh ([340d5be](https://github.com/non7top/snappy-plugin-manager/commit/340d5be1c6018d6c3e39540cd1f9a6923eb43f1d))
+
 ## [0.4.0](https://github.com/non7top/snappy-plugin-manager/compare/v0.3.0...v0.4.0) (2026-12-29)
 
 
