@@ -91,6 +91,13 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 		check('hint before the check', await page.$eval('.spm-hint', e => null !== e.offsetParent));
 		check('log window shown from the start', await page.$eval('.spm-log',
 			e => null !== e.offsetParent && 'auto' === getComputedStyle(e).overflowY && e.clientHeight > 100));
+		const listed = type => page.$eval(`div[data-type="${type}"]`, e => ({
+			names: [...e.querySelectorAll('tr[data-plugin]')].map(tr => tr.dataset.plugin),
+			empty: null !== e.querySelector('.spm-none').offsetParent
+		}));
+		const [plugins, themes] =[await listed('plugin'), await listed('theme')];
+		check('plugins and themes listed apart', plugins.names.includes('cache-browser') && !plugins.empty
+			&& !themes.names.length && themes.empty, JSON.stringify([plugins, themes]));
 		await page.click('.spm-check');
 		const version = await page.$eval('.spm-version', e => e.textContent);
 		check('own version shown', /^\d+\.\d+\.\d+$/.test(version), version);

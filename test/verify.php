@@ -120,6 +120,18 @@ foreach (array(
 	}
 }
 
+$plain = new Crafted();
+$plain->repo = 'test/snappymail-night';
+$plain->archive = tgz($good);
+try {
+	$plain->install('https://github.com/test/snappymail-night', 'test/snappymail-night', '1.0.0');
+	$check('theme in a plugin repository refused', false);
+} catch (\RuntimeException $e) {
+	$check("theme in a plugin repository refused: {$e->getMessage()}", !\is_dir($target));
+}
+$types = \array_column($themes->list("{$url}\nhttps://github.com/test/snappymail-day", false)['plugins'], 'type', 'name');
+$check('type follows the repository name', 'theme' === $types['night'] && 'plugin' === $types['day']);
+
 $themes->archive = tgz($good);
 $install();
 $check('theme installed', \is_file("{$target}/images/a.svg"));
