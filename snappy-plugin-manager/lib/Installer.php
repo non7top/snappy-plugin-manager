@@ -13,7 +13,8 @@ use K2gl\Sigstore\TrustedRoot;
  *   release  tag vX.Y.Z with <name>-X.Y.Z.tgz and <name>-X.Y.Z.tgz.cosign.bundle
  *   signer   .github/workflows/release.yml of the same repository
  *   plugin   <name>/index.php, class <Name>Plugin, VERSION = 'X.Y.Z'
- *   theme    <name>/styles.css or styles.less, <name>/VERSION holding X.Y.Z, static files only
+ *   theme    <name>/styles.css or styles.less, <name>/VERSION holding X.Y.Z, static files only;
+ *            optional <name>/REQUIRES naming the plugins it needs, one per line
  */
 class Installer
 {
@@ -28,7 +29,7 @@ class Installer
 	const ASSET_HOSTS = array('release-assets.githubusercontent.com', 'objects.githubusercontent.com');
 
 	// themes are served by the web server, so nothing executable may get in
-	const THEME_FILES = '/(^(VERSION|LICENSE|NOTICE|README)$|\.(css|less|png|jpe?g|gif|svg|webp|woff2?|ttf|md)$)/D';
+	const THEME_FILES = '/(^(VERSION|REQUIRES|LICENSE|NOTICE|README)$|\.(css|less|png|jpe?g|gif|svg|webp|woff2?|ttf|md)$)/D';
 
 	// how long a release feed is reused, unless a fresh one is asked for
 	const CACHE_SECONDS = 3600;
@@ -113,8 +114,12 @@ class Installer
 		return array('plugins' => \array_values($plugins), 'errors' => $errors, 'rate' => $rate);
 	}
 
-	/** $takeOver replaces a hand-installed folder with the verified release */
-	public function install(string $config, string $repo, string $version, bool $takeOver = false): void
+	/**
+	 * $takeOver replaces a hand-installed folder with the verified release
+	 *
+	 * @return string[] warnings about plugins the theme needs and did not get
+	 */
+	public function install(string $config, string $repo, string $version, bool $takeOver = false): array
 	{
 		$errors = array();
 		if (!\in_array($repo, $this->repos($config, $errors), true)) {
@@ -149,6 +154,7 @@ class Installer
 			if (static::repoType($repo) !== $type) {
 				throw new \RuntimeException("{$repo} is named as a " . static::repoType($repo) . " but holds a {$type}");
 			}
+			$required = 'theme' === $type ? $this->required("{$work}/out/{$name}/REQUIRES") : array();
 			$marker = $this->marker($name);
 			$target = $this->dirs()[$type] . $name;
 			if ($marker ? $marker['type'] !== $type : ($takeOver ? !\is_dir($target) : \file_exists($target))) {
@@ -172,6 +178,7 @@ class Installer
 		} finally {
 			\MailSo\Base\Utils::RecRmDir($work);
 		}
+		return $this->provide($config, $required);
 	}
 
 	protected function verify(string $archive, string $bundle, string $repo): void
@@ -498,6 +505,56 @@ class Installer
 			throw new \RuntimeException("{$name}/VERSION does not say {$version}");
 		}
 		return 'theme';
+	}
+
+	/** @return string[] plugin names listed in a theme's REQUIRES */
+	private function required(string $file): array
+	{
+		$plugins = \is_file($file) ? \preg_split('/\s+/', \file_get_contents($file), -1, \PREG_SPLIT_NO_EMPTY) : array();
+		if (\preg_grep('/^[a-z0-9-]+$/D', $plugins, \PREG_GREP_INVERT)) {
+			throw new \RuntimeException('REQUIRES has a line that is not a plugin name');
+		}
+		return $plugins;
+	}
+
+	/** installs and enables what is missing from the listed repositories; the admin's choices are left alone */
+	private function provide(string $config, array $plugins): array
+	{
+		$errors = array();
+		$repos = $plugins ? $this->repos($config, $errors) : array();
+		$warnings = array();
+		foreach ($plugins as $plugin) {
+			if (\is_dir(APP_PLUGINS_PATH . $plugin) || \is_file(APP_PLUGINS_PATH . "{$plugin}.phar")) {
+				if (!\in_array($plugin, \SnappyMail\Repository::getEnabledPackagesNames(), true)) {
+					$warnings[] = "The theme needs the plugin {$plugin}, which is installed but not enabled. Enable it under Extensions.";
+				}
+				continue;
+			}
+			$matches = \array_filter($repos, fn($repo) => 'plugin' === static::repoType($repo) && static::pluginName($repo) === $plugin);
+			$repo = \reset($matches);
+			if (!$repo) {
+				$warnings[] = "The theme needs the plugin {$plugin}. Add its repository to the list, or install it yourself.";
+				continue;
+			}
+			try {
+				$version = \array_key_first($this->releases($repo, $plugin)[1]);
+				if (null === $version) {
+					throw new \RuntimeException("{$repo} has no release");
+				}
+				$this->note("The theme needs the plugin {$plugin}");
+				$this->install($config, $repo, $version);
+				if (!\SnappyMail\Repository::enablePackage($plugin)) {
+					throw new \RuntimeException('installed, but it could not be enabled');
+				}
+				$this->note("Enabled plugin {$plugin}");
+			} catch (\Throwable $e) {
+				$warnings[] = "The theme needs the plugin {$plugin}: {$e->getMessage()}";
+			}
+		}
+		foreach ($warnings as $warning) {
+			$this->note($warning);
+		}
+		return $warnings;
 	}
 
 	private function assertPlugin(string $code, string $name, string $version): void

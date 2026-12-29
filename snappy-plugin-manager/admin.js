@@ -11,6 +11,7 @@
 			this.groups = [['Plugins', 'plugin'], ['Themes', 'theme']]
 				.map(([title, type]) => ({ title, type, items: ko.observableArray(), page: this }));
 			this.errors = ko.observableArray();
+			this.warnings = ko.observableArray();
 			this.log = ko.observableArray();
 			// keeps the newest line in view; waits for the text to be drawn
 			this.log.subscribe(() => setTimeout(() => {
@@ -77,8 +78,12 @@
 				+ plugin.version() + ' from ' + plugin.repo + '? Local changes to its files are lost.')) {
 				return;
 			}
+			this.warnings([]);
 			this.request('SpmInstall', { repo: plugin.repo, version: plugin.version(), takeOver: plugin.foreign ? 1 : 0 },
-				() => this.load(true));
+				warnings => {
+					this.warnings(warnings);
+					this.load(true);
+				});
 		}
 
 		uninstall(plugin) {

@@ -37,6 +37,18 @@ It is installed into `themes/<name>/` and selected as `<name>@custom`.
 Its repository must be named `snappymail-theme-<name>`, which puts it in the list of themes;
 such a repository cannot hold a plugin.
 
+A theme that needs plugins lists their folder names in `<name>/REQUIRES`, one per line:
+
+```
+avatars
+custom-settings-tab
+```
+
+When the theme is installed or updated, a missing plugin whose repository is in your list
+is installed (newest release, verified like any other) and enabled. Otherwise you get a
+warning, also for a plugin that is installed but disabled. The theme is installed either
+way, and disabling or removing a plugin later is not blocked.
+
 ## What it touches
 
 Only what it installed itself, marked by `.snappy-plugin-manager.json` in the folder.
