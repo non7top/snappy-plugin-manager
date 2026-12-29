@@ -68,6 +68,13 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 			}, { Action, ...params });
 			const id = 'snappy-plugin-manager',
 				repos = 'https://github.com/non7top/echo';
+			await admin('AdminPluginSettingsUpdate', { id, settings: { repos, token: 'ghp_bad' } });
+			await page.goto(URL + '#/plugin-manager', { waitUntil: 'domcontentloaded' });
+			await page.waitForSelector('.spm-error');
+			const shown = await page.evaluate(() => [document.querySelector('.spm-error').textContent,
+				document.querySelector('.spm-rate').textContent]);
+			check('refused token shown, limit of no token', /refused the token/.test(shown[0])
+				&& /of 60 without a token/.test(shown[1]), shown.join(' | '));
 			const saved = await admin('AdminPluginSettingsUpdate', { id, settings: { repos, token: 'ghp_endtoend' } });
 			check('token saved', true === saved.Result, JSON.stringify(saved));
 			const loaded = await admin('AdminPluginLoad', { id });
@@ -87,6 +94,8 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 		check('own version shown', /^\d+\.\d+\.\d+$/.test(version), version);
 
 		await page.waitForSelector('.spm-hint', { hidden: true, timeout: 200000 });
+		const rate = await page.$eval('.spm-rate', e => e.textContent);
+		check('requests left shown', /left: 59 of 60 without a token/.test(rate), rate);
 
 		if ('install' === mode) {
 			const fresh = await waitRow(page, 'cache-browser', r => 'not installed' === r.status);

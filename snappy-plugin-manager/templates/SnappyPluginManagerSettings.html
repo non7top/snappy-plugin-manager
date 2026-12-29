@@ -6,6 +6,7 @@
 		<i class="icon-spinner" data-bind="visible: busy"></i>
 		<span class="spm-hint" data-bind="visible: !checked() &amp;&amp; !busy()">Press "Check for updates" to see releases.</span>
 	</p>
+	<p><small class="spm-rate" data-bind="text: rate"></small></p>
 	<div data-bind="foreach: errors">
 		<div class="alert spm-error" data-bind="text: $data"></div>
 	</div>

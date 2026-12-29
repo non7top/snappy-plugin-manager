@@ -52,6 +52,9 @@ repositories: create a fine-grained token with "Public repositories" access and 
 permissions (a classic token needs no scopes). It is stored encrypted with SnappyMail's
 own key and sent to `api.github.com` only.
 
+The page shows how many requests are left. If GitHub refuses the token, the page says so
+and carries on without it.
+
 The signature proves that the release workflow of that repository built the archive.
 It says nothing about what the code does, so list only repositories you trust.
 

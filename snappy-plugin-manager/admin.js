@@ -10,6 +10,7 @@
 			this.plugins = ko.observableArray();
 			this.errors = ko.observableArray();
 			this.version = ko.observable('');
+			this.rate = ko.observable('');
 			this.busy = ko.observable(false);
 			this.checked = ko.observable(false);
 		}
@@ -27,6 +28,9 @@
 			this.request('SpmList', { check: check ? 1 : 0, fresh: fresh ? 1 : 0 }, data => {
 				this.checked(check);
 				this.version(data.version);
+				const rate = data.rate;
+				this.rate(!rate ? '' : 'GitHub requests left: ' + rate.remaining + ' of ' + rate.limit
+					+ (rate.token ? ' with the token' : ' without a token') + ', resets at ' + rate.reset + ' UTC');
 				this.errors(data.errors);
 				this.plugins(data.plugins.map(plugin => this.row(plugin)));
 			});
