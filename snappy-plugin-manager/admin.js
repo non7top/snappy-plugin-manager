@@ -81,6 +81,11 @@
 			this.warnings([]);
 			this.request('SpmInstall', { repo: plugin.repo, version: plugin.version(), takeOver: plugin.foreign ? 1 : 0 },
 				warnings => {
+					// this tab still runs the old version of the manager's page
+					if ('snappy-plugin-manager' === plugin.name) {
+						location.reload();
+						return;
+					}
 					this.warnings(warnings);
 					this.load(true);
 				});

@@ -125,6 +125,20 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 			const log = await page.$eval('.spm-log', e => e.offsetParent && e.textContent);
 			check('steps shown', /Archive downloaded[\s\S]*Checking the Sigstore attestation[\s\S]*Attestation verified[\s\S]*Installed plugin/
 				.test(log), log);
+
+			// the install is faked: only what the page does afterwards is tested
+			await page.setRequestInterception(true);
+			page.on('request', r => (r.postData() || '').includes('PluginSpmInstall')
+				? r.respond({ contentType: 'application/json', body: '{"Result":{"data":[],"log":[]}}' })
+				: r.continue());
+			await page.evaluate(() => {
+				window.stale = true;
+				ko.dataFor(document.querySelector('.spm-log'))
+					.install({ name: 'snappy-plugin-manager', repo: 'x', foreign: false, version: () => '9.9.9' });
+			});
+			const reloaded = await page.waitForFunction(() => !window.stale, { timeout: 30000 })
+				.then(() => true, () => false);
+			check('page reloaded after updating itself', reloaded);
 		} else if ('takeover' === mode) {
 			const byHand = await waitRow(page, 'cache-browser', r => 'Take over' === r.install);
 			check('take over offered', /not managed/.test(byHand.status) && !byHand.uninstall);
