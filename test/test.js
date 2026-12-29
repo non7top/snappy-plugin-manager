@@ -115,9 +115,12 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 				&& [false, 'Take over'].includes(foreign.install) && !foreign.uninstall);
 			const colour = await page.$eval('.spm-refresh', e => getComputedStyle(e).backgroundColor);
 			const [r, g, b] = colour.match(/\d+/g).map(Number);
-			check('full refresh button is orange', r > 200 && g > 100 && g < 200 && b < 100, colour);
+			check('full refresh button is reddish orange', r > 200 && g > 40 && g < 100 && b < 60, colour);
 			await page.click('.spm-refresh');
 			await page.waitForSelector('.spm-check:not([disabled])', { timeout: 200000 });
+			const widths = await page.$$eval('div[data-type] table', tables => tables.map(t =>
+				[...t.querySelectorAll('th')].map(th => Math.round(th.getBoundingClientRect().width)).join()));
+			check('both tables have the same columns', 2 === widths.length && widths[0] === widths[1], widths.join(' | '));
 			check('full refresh lists releases', 'Install' === (await row(page, 'cache-browser')).install);
 			await page.click('tr[data-plugin="cache-browser"] .spm-install');
 			const done = await waitRow(page, 'cache-browser', r => 'up to date' === r.status);
