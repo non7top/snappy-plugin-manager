@@ -30,21 +30,28 @@ class Installer
 	// themes are served by the web server, so nothing executable may get in
 	const THEME_FILES = '/(^(VERSION|LICENSE|NOTICE|README)$|\.(css|less|png|jpe?g|gif|svg|webp|woff2?|ttf|md)$)/D';
 
-	// how long an answer of the GitHub API is reused, unless a fresh one is asked for
+	// how long a release feed is reused, unless a fresh one is asked for
 	const CACHE_SECONDS = 3600;
+
+	// descriptions rarely change and each one costs an API request
+	const DESCRIPTION_SECONDS = 604800;
 
 	private bool $fresh = false;
 
 	private bool $refused = false;
+
+	private bool $all = false;
 
 	public function __construct(private string $token = '')
 	{
 	}
 
 	/** @return array{plugins: array, errors: string[], rate: ?array} */
-	public function list(string $config, bool $check, bool $fresh = false): array
+	public function list(string $config, bool $check, bool $fresh = false, bool $all = false): array
 	{
-		$this->fresh = $fresh;
+		// $all also asks for the descriptions again
+		$this->fresh = $fresh || $all;
+		$this->all = $all;
 		$errors = array();
 		$plugins = array();
 		foreach ($this->repos($config, $errors) as $repo) {
@@ -56,9 +63,12 @@ class Installer
 			$row = $this->row($name, $repo, true);
 			if ($check) {
 				try {
-					$info = $this->repoInfo($repo);
-					$row['description'] = $info['description'];
-					$row['versions'] = \array_keys($this->releases($info['full_name'], $name));
+					$row['description'] = $this->description($repo);
+				} catch (\Throwable $e) {
+					$errors[] = "{$repo}: no description, {$e->getMessage()}";
+				}
+				try {
+					$row['versions'] = \array_keys($this->releases($repo, $name)[1]);
 					$row['checked'] = true;
 				} catch (\Throwable $e) {
 					$row['error'] = $e->getMessage();
@@ -97,8 +107,8 @@ class Installer
 		}
 		$name = static::pluginName($repo);
 		$this->assertInstallable($name, $repo, $takeOver);
-		$info = $this->repoInfo($repo);
-		$release = $this->releases($info['full_name'], $name)[$version] ?? null;
+		[$fullName, $releases] = $this->releases($repo, $name);
+		$release = $releases[$version] ?? null;
 		if (!$release) {
 			throw new \RuntimeException("No installable release {$version} in {$repo}");
 		}
@@ -111,7 +121,7 @@ class Installer
 		}
 		try {
 			$archive = $this->get($release['archive']);
-			$this->verify($archive, $this->get($release['bundle']), $info['full_name']);
+			$this->verify($archive, $this->get($release['bundle']), $fullName);
 
 			$this->extract($archive, "{$work}/out", $name);
 			$type = $this->assertPackage("{$work}/out", $name, $version);
@@ -124,10 +134,16 @@ class Installer
 				throw new \RuntimeException("'{$name}' cannot replace what is installed under that name");
 			}
 
+			try {
+				$description = $this->description($repo);
+			} catch (\Throwable $e) {
+				// only shown in the list, which reports why it is missing
+				$description = '';
+			}
 			\file_put_contents("{$work}/out/{$name}/" . static::MARKER, \json_encode(array(
 				'repo' => $repo,
 				'version' => $version,
-				'description' => $info['description']
+				'description' => $description
 			)));
 			$this->swap("{$work}/out/{$name}", $target);
 			'theme' === $type && $this->clearThemeCache($name);
@@ -257,47 +273,36 @@ class Installer
 		}
 	}
 
-	private function repoInfo(string $repo): array
+	private function description(string $repo): string
 	{
-		$data = \json_decode($this->api("repos/{$repo}"), true);
-		// the signer identity is case sensitive and a renamed repository must not be followed
-		if (!isset($data['full_name']) || 0 !== \strcasecmp($data['full_name'], $repo)) {
-			throw new \RuntimeException("{$repo}: unexpected answer from GitHub");
-		}
-		return array(
-			'full_name' => $data['full_name'],
-			'description' => (string) ($data['description'] ?? '')
-		);
+		$data = \json_decode($this->saved("https://api.github.com/repos/{$repo}", static::DESCRIPTION_SECONDS, $this->all), true);
+		return (string) ($data['description'] ?? '');
 	}
 
-	/** @return array<string, array{archive: string, bundle: string}> newest first */
+	/**
+	 * Read from the public feed, which is outside the API and its limit. It names no files, so their
+	 * addresses follow from the contract, and it does not mark prereleases.
+	 *
+	 * @return array{0: string, 1: array<string, array{archive: string, bundle: string}>} name as GitHub spells it, newest first
+	 */
 	private function releases(string $repo, string $name): array
 	{
-		$data = \json_decode($this->api("repos/{$repo}/releases?per_page=50"), true);
-		if (!\is_array($data)) {
-			throw new \RuntimeException("{$repo}: cannot read releases");
+		$feed = $this->saved("https://github.com/{$repo}/releases.atom", static::CACHE_SECONDS, $this->fresh);
+		// the signer identity is case sensitive; release notes are escaped, so they cannot pose as these links
+		if (!\preg_match('#href="https://github\.com/([A-Za-z0-9-]+/[A-Za-z0-9-]+)/releases"#', $feed, $match)
+		 || 0 !== \strcasecmp($match[1], $repo)
+		) {
+			throw new \RuntimeException("{$repo}: unexpected answer from GitHub");
 		}
+		$repo = $match[1];
+		\preg_match_all("#href=\"https://github\\.com/{$repo}/releases/tag/(v?(\\d+\\.\\d+\\.\\d+))\"#", $feed, $tags, \PREG_SET_ORDER);
 		$releases = array();
-		foreach ($data as $release) {
-			if (!empty($release['draft']) || !empty($release['prerelease'])
-			 || !\preg_match('/^v?(\d+\.\d+\.\d+)$/D', $release['tag_name'] ?? '', $match)
-			) {
-				continue;
-			}
-			$assets = \array_column($release['assets'] ?? array(), 'browser_download_url', 'name');
-			$file = "{$name}-{$match[1]}.tgz";
-			$base = "https://github.com/{$repo}/releases/download/";
-			if (isset($assets[$file], $assets["{$file}.cosign.bundle"])
-			 && \str_starts_with($assets[$file], $base) && \str_starts_with($assets["{$file}.cosign.bundle"], $base)
-			) {
-				$releases[$match[1]] = array(
-					'archive' => $assets[$file],
-					'bundle' => $assets["{$file}.cosign.bundle"]
-				);
-			}
+		foreach ($tags as [, $tag, $version]) {
+			$file = "https://github.com/{$repo}/releases/download/{$tag}/{$name}-{$version}.tgz";
+			$releases[$version] = array('archive' => $file, 'bundle' => "{$file}.cosign.bundle");
 		}
 		\uksort($releases, fn($a, $b) => \version_compare($b, $a));
-		return $releases;
+		return array($repo, $releases);
 	}
 
 	/** asking for this does not count against the limit */
@@ -312,16 +317,15 @@ class Installer
 		) : null;
 	}
 
-	/** GitHub allows 60 anonymous API requests an hour, so answers are reused */
-	private function api(string $path): string
+	private function saved(string $url, int $seconds, bool $fresh = false): string
 	{
 		$cache = \RainLoop\Api::Actions()->Cacher();
-		$key = "/SnappyPluginManager/{$path}";
-		$saved = $this->fresh ? null : \json_decode((string) $cache->Get($key), true);
-		if (isset($saved['time'], $saved['body']) && \time() - $saved['time'] < static::CACHE_SECONDS) {
+		$key = "/SnappyPluginManager/{$url}";
+		$saved = $fresh ? null : \json_decode((string) $cache->Get($key), true);
+		if (isset($saved['time'], $saved['body']) && \time() - $saved['time'] < $seconds) {
 			return $saved['body'];
 		}
-		$body = $this->get("https://api.github.com/{$path}");
+		$body = $this->get($url);
 		$cache->Set($key, \json_encode(array('time' => \time(), 'body' => $body)));
 		return $body;
 	}

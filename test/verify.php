@@ -62,11 +62,9 @@ class Crafted extends \SnappyPluginManager\Installer
 	{
 		$name = static::pluginName($this->repo);
 		$file = "https://github.com/{$this->repo}/releases/download/v{$this->version}/{$name}-{$this->version}.tgz";
-		if (\str_ends_with($url, '/releases?per_page=50')) {
-			return \json_encode(array(array('tag_name' => "v{$this->version}", 'assets' => array(
-				array('name' => \basename($file), 'browser_download_url' => $file),
-				array('name' => \basename($file) . '.cosign.bundle', 'browser_download_url' => "{$file}.cosign.bundle")
-			))));
+		if (\str_ends_with($url, '/releases.atom')) {
+			return "<link href=\"https://github.com/{$this->repo}/releases\"/>"
+				. "<link href=\"https://github.com/{$this->repo}/releases/tag/v{$this->version}\"/>";
 		}
 		return $file === $url ? $this->archive : \json_encode(array('full_name' => $this->repo));
 	}
@@ -166,27 +164,55 @@ $check('odd repository URLs refused', 7 === \count($errors['errors'])
 
 class Counting extends \SnappyPluginManager\Installer
 {
-	public int $asked = 0;
+	public array $asked = array();
 
 	protected function get(string $url): string
 	{
 		// the limit itself is asked every time and costs nothing
-		$this->asked += !\str_ends_with($url, '/rate_limit');
+		\str_ends_with($url, '/rate_limit') || $this->asked[] = $url;
 		return parent::get($url);
+	}
+
+	public function api(): array
+	{
+		return \preg_grep('#^https://api\.#', $this->asked);
 	}
 }
 $counting = new Counting();
 $counting->list($config, true, true);
-$check('the button asks GitHub', 2 === $counting->asked);
+$counting->asked = array();
+$counting->list($config, true, true);
+$check('the button asks for the feeds only', 1 === \count($counting->asked) && !$counting->api());
+$counting->asked = array();
+$counting->list($config, true, true, true);
+$check('a full refresh asks for the descriptions too', 1 === \count($counting->api()) && 2 === \count($counting->asked));
+$counting->asked = array();
 $saved = $counting->list($config, true);
-$check('saved answers reused', 2 === $counting->asked && $saved['plugins'][0]['versions']);
+$check('saved answers reused', !$counting->asked && $saved['plugins'][0]['versions']);
+$counting->install($config, $repo, $version);
+$check('installing costs no API request', !$counting->api());
+$counting->uninstall('cache-browser');
+
+// repositories that exist only on the fake API get an empty feed
+class Listed extends \SnappyPluginManager\Installer
+{
+	protected function get(string $url): string
+	{
+		return \preg_match('#^(https://github\.com/non7top/(echo|limited)/releases)\.atom$#', $url, $match)
+			? "<link href=\"{$match[1]}\"/>" : parent::get($url);
+	}
+}
+$forget = fn() => \RainLoop\Api::Actions()->Cacher()->Delete('/SnappyPluginManager/https://api.github.com/repos/non7top/echo');
 
 $echo = 'https://github.com/non7top/echo';
-$sent = fn(string $token) => (new \SnappyPluginManager\Installer($token))->list($echo, true, true)['plugins'][0];
+$listed = function (string $token) use ($echo, $forget) {
+	$forget();
+	return (new Listed($token))->list($echo, true, true);
+};
+$sent = fn(string $token) => $listed($token)['plugins'][0];
 $check('token sent to the API', 'Bearer ghp_unit' === $sent('ghp_unit')['description']);
 $check('no token, no header', '' === $sent('')['description']);
 
-$listed = fn(string $token) => (new \SnappyPluginManager\Installer($token))->list($echo, true, true);
 $good = $listed('ghp_unit');
 $check('requests left shown with a token', 4999 === $good['rate']['remaining'] && 5000 === $good['rate']['limit']
 	&& $good['rate']['token'] && '12:34' === $good['rate']['reset'] && !$good['errors']);
@@ -197,8 +223,8 @@ foreach (array('refused token' => 'ghp_bad', 'token with a line break' => "a\r\n
 		&& 60 === $result['rate']['limit'] && !$result['rate']['token']);
 }
 
-$limited = $installer->list('https://github.com/non7top/limited', true, true)['plugins'][0];
-$check('reset time of the limit shown', \str_ends_with($limited['error'], 'try again after 12:34 UTC'), $limited['error']);
+$limited = (new Listed())->list('https://github.com/non7top/limited', true, true)['errors'];
+$check('reset time of the limit shown', \str_ends_with(\implode($limited), 'try again after 12:34 UTC'));
 
 if (\is_file(APP_PRIVATE_DATA . 'evil.css') || \is_file('/tmp/evil.css') || \is_dir(APP_PLUGINS_PATH . 'cache-browser') || \glob(APP_PRIVATE_DATA . 'snappy-plugin-manager-*')) {
 	echo "FAIL refused package left files behind\n";

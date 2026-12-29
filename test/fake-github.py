@@ -1,5 +1,5 @@
 # Stands in for api.github.com, so a test run costs nothing of GitHub's 60 requests an hour.
-# Release downloads and Sigstore stay real.
+# Release feeds, downloads and Sigstore stay real.
 import http.server
 import json
 import pathlib
@@ -7,21 +7,12 @@ import ssl
 import subprocess
 
 OWNER = 'non7top'
-DOWNLOADS = f'https://github.com/{OWNER}/snappymail-cache-browser/releases/download/v0.3.0/'
-REPOS = {
-    'snappymail-cache-browser': (
-        "SnappyMail plugin that caches messages and message lists in the browser's local storage",
-        [{'tag_name': 'v0.3.0', 'draft': False, 'prerelease': False, 'assets': [
-            {'name': name, 'browser_download_url': DOWNLOADS + name}
-            for name in ('cache-browser-0.3.0.tgz', 'cache-browser-0.3.0.tgz.cosign.bundle')
-        ]}],
-    ),
-    'snappymail-yandex-smartcaptcha': ('SnappyMail plugin that requires Yandex SmartCaptcha to log in', []),
+DESCRIPTIONS = {
+    'snappymail-cache-browser': "SnappyMail plugin that caches messages and message lists in the browser's local storage",
+    'snappymail-yandex-smartcaptcha': 'SnappyMail plugin that requires Yandex SmartCaptcha to log in',
 }
-ANSWERS = {f'/repos/{OWNER}/echo/releases?per_page=50': []}
-for repo, (description, releases) in REPOS.items():
-    ANSWERS[f'/repos/{OWNER}/{repo}'] = {'full_name': f'{OWNER}/{repo}', 'description': description}
-    ANSWERS[f'/repos/{OWNER}/{repo}/releases?per_page=50'] = releases
+ANSWERS = {f'/repos/{OWNER}/{repo}': {'full_name': f'{OWNER}/{repo}', 'description': description}
+           for repo, description in DESCRIPTIONS.items()}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):

@@ -102,7 +102,14 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 			check('release offered', 'Install' === fresh.install && !fresh.uninstall);
 			check('repository description shown', /SnappyMail/i.test(fresh.text), fresh.text.replace(/\s+/g, ' '));
 			const foreign = await row(page, 'yandex-smartcaptcha');
-			check('plugin installed by hand is left alone', /not managed/.test(foreign.status) && !foreign.install && !foreign.uninstall);
+			check('plugin installed by hand is left alone', /not managed/.test(foreign.status)
+				&& [false, 'Take over'].includes(foreign.install) && !foreign.uninstall);
+			const colour = await page.$eval('.spm-refresh', e => getComputedStyle(e).backgroundColor);
+			const [r, g, b] = colour.match(/\d+/g).map(Number);
+			check('full refresh button is orange', r > 200 && g > 100 && g < 200 && b < 100, colour);
+			await page.click('.spm-refresh');
+			await page.waitForSelector('.spm-check:not([disabled])', { timeout: 200000 });
+			check('full refresh lists releases', 'Install' === (await row(page, 'cache-browser')).install);
 			await page.click('tr[data-plugin="cache-browser"] .spm-install');
 			const done = await waitRow(page, 'cache-browser', r => 'up to date' === r.status);
 			check('installed and verified', !!done.installed && done.uninstall, done.installed);
