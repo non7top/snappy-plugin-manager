@@ -15,8 +15,8 @@ services:
       - ${WORK:?}/snappymail:/app
       - ${WORK:?}/tls:/tls:ro
       - .:/test:ro
-    # without this an unanswered AAAA lookup costs SnappyMail about 8s per request
-    dns_opt: ["timeout:2", "attempts:2"]
+    # PHP retries a name without an IPv6 address under the host's search domain, which may never answer
+    dns_search: .
     command: ["sh", "/test/web.sh"]
     depends_on:
       github:
