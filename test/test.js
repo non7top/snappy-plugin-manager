@@ -121,6 +121,9 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 			const widths = await page.$$eval('div[data-type] table', tables => tables.map(t =>
 				[...t.querySelectorAll('th')].map(th => Math.round(th.getBoundingClientRect().width)).join()));
 			check('both tables have the same columns', 2 === widths.length && widths[0] === widths[1], widths.join(' | '));
+			const spilling = await page.$$eval('tr[data-plugin] select', all => all.filter(e => e.offsetParent
+				&& e.getBoundingClientRect().right > e.closest('td').getBoundingClientRect().right).length);
+			check('release lists stay inside their column', 0 === spilling, String(spilling));
 			check('full refresh lists releases', 'Install' === (await row(page, 'cache-browser')).install);
 			await page.click('tr[data-plugin="cache-browser"] .spm-install');
 			const done = await waitRow(page, 'cache-browser', r => 'up to date' === r.status);
