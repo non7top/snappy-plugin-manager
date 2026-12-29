@@ -58,7 +58,8 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 		await sleep(3000);
 		if ('token' === mode) {
 			const admin = (Action, params) => page.evaluate(async body => {
-				const response = await fetch('/?/Json/&q[]=/0/', {
+				// SnappyMail's own admin actions exist only under ?admin
+				const response = await fetch('/?admin/Json/&q[]=/0/', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json', 'X-SM-Token': rl.settings.app('token') },
 					body: JSON.stringify(body)
@@ -70,7 +71,8 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 			const saved = await admin('AdminPluginSettingsUpdate', { id, settings: { repos, token: 'ghp_endtoend' } });
 			check('token saved', true === saved.Result, JSON.stringify(saved));
 			const loaded = await admin('AdminPluginLoad', { id });
-			check('token not sent back to the browser', !JSON.stringify(loaded).includes('ghp_endtoend'));
+			check('token not sent back to the browser', loaded.Result?.config?.some(p => 'token' === p.name)
+				&& !JSON.stringify(loaded).includes('ghp_endtoend'), JSON.stringify(loaded.Result?.config));
 			const list = await admin('PluginSpmList', { check: 1, fresh: 1 });
 			check('saved token used', 'Bearer ghp_endtoend' === list.Result?.data?.plugins[0].description, JSON.stringify(list));
 			await browser.close();
