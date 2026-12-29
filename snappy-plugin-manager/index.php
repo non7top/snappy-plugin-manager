@@ -58,7 +58,8 @@ class SnappyPluginManagerPlugin extends \RainLoop\Plugins\AbstractPlugin
 			$installer->install(
 				(string) $this->Config()->Get('plugin', 'repos', ''),
 				(string) $this->jsonParam('repo', ''),
-				(string) $this->jsonParam('version', '')
+				(string) $this->jsonParam('version', ''),
+				!empty($this->jsonParam('takeOver'))
 			);
 			return true;
 		});

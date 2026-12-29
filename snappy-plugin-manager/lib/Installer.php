@@ -67,14 +67,15 @@ class Installer
 		return array('plugins' => \array_values($plugins), 'errors' => $errors);
 	}
 
-	public function install(string $config, string $repo, string $version): void
+	/** $takeOver replaces a hand-installed folder with the verified release */
+	public function install(string $config, string $repo, string $version, bool $takeOver = false): void
 	{
 		$errors = array();
 		if (!\in_array($repo, $this->repos($config, $errors), true)) {
 			throw new \RuntimeException('Repository is not in the configured list');
 		}
 		$name = static::pluginName($repo);
-		$this->assertInstallable($name, $repo);
+		$this->assertInstallable($name, $repo, $takeOver);
 		$info = $this->repoInfo($repo);
 		$release = $this->releases($info['full_name'], $name)[$version] ?? null;
 		if (!$release) {
@@ -95,7 +96,7 @@ class Installer
 			$type = $this->assertPackage("{$work}/out", $name, $version);
 			$marker = $this->marker($name);
 			$target = $this->dirs()[$type] . $name;
-			if ($marker ? $marker['type'] !== $type : \file_exists($target)) {
+			if ($marker ? $marker['type'] !== $type : ($takeOver ? !\is_dir($target) : \file_exists($target))) {
 				throw new \RuntimeException("'{$name}' cannot replace what is installed under that name");
 			}
 
@@ -178,6 +179,7 @@ class Installer
 			'managed' => $managed,
 			// present but installed by hand, by SnappyMail or from another repository
 			'foreign' => $exists && !$managed,
+			'adoptable' => !$marker && $this->adoptable($name),
 			'installed' => $managed ? $marker['version'] : '',
 			'description' => $managed ? (string) ($marker['description'] ?? '') : '',
 			'versions' => array(),
@@ -210,10 +212,23 @@ class Installer
 		return null;
 	}
 
-	private function assertInstallable(string $name, string $repo): void
+	private function adoptable(string $name): bool
+	{
+		$found = false;
+		foreach ($this->dirs() as $dir) {
+			// removing the old files through a link would empty its target
+			if (\is_link($dir . $name)) {
+				return false;
+			}
+			$found = $found || \is_dir($dir . $name);
+		}
+		return $found && !\is_file(APP_PLUGINS_PATH . "{$name}.phar");
+	}
+
+	private function assertInstallable(string $name, string $repo, bool $takeOver): void
 	{
 		$row = $this->row($name, $repo, true);
-		if ($row['foreign']) {
+		if ($row['foreign'] && !($takeOver && $row['adoptable'])) {
 			throw new \RuntimeException("'{$name}' is already installed and not managed by the plugin manager from {$repo}");
 		}
 	}

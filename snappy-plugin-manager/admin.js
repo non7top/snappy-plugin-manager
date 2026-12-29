@@ -43,8 +43,9 @@
 					: !installed ? 'not installed'
 					: newer(plugin.versions[0], installed) ? 'update available'
 					: 'up to date',
-				canInstall: !plugin.foreign && plugin.versions.length > 0,
-				label: ko.computed(() => !installed ? 'Install'
+				canInstall: (!plugin.foreign || plugin.adoptable) && plugin.versions.length > 0,
+				label: ko.computed(() => plugin.foreign ? 'Take over'
+					: !installed ? 'Install'
 					: newer(version() || '', installed) ? 'Update'
 					: version() === installed ? 'Reinstall'
 					: 'Downgrade')
@@ -52,7 +53,12 @@
 		}
 
 		install(plugin) {
-			this.request('SpmInstall', { repo: plugin.repo, version: plugin.version() }, () => this.load(true));
+			if (plugin.foreign && !confirm('Replace the installed ' + plugin.name + ' with release '
+				+ plugin.version() + ' from ' + plugin.repo + '? Local changes to its files are lost.')) {
+				return;
+			}
+			this.request('SpmInstall', { repo: plugin.repo, version: plugin.version(), takeOver: plugin.foreign ? 1 : 0 },
+				() => this.load(true));
 		}
 
 		uninstall(plugin) {
