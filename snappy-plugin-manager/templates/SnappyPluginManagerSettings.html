@@ -28,6 +28,9 @@
 							<a target="_blank" rel="noreferrer" data-bind="text: name, attr: { href: url }"></a>
 							<div data-bind="text: description"></div>
 							<small class="spm-status" data-bind="text: status"></small>
+							<div data-bind="visible: requires.length">
+								<small class="spm-requires" data-bind="text: 'Needs plugins: ' + requires.join(', ')"></small>
+							</div>
 						</td>
 						<td class="spm-installed" data-bind="text: installed"></td>
 						<td>

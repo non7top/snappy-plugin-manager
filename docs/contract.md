@@ -53,6 +53,10 @@ avatars
 custom-settings-tab
 ```
 
+Keep the file at `<name>/REQUIRES` in the repository too: the manager shows it next to the
+theme before install, read at the newest release tag. What gets installed is decided by
+the file in the signed archive.
+
 When the theme is installed or updated, a missing plugin whose repository is in the
 manager's list is installed (newest release, verified like any other) and enabled.
 Otherwise there is a warning, also for a plugin that is installed but disabled. The theme
