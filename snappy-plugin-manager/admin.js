@@ -7,7 +7,9 @@
 
 	class SnappyPluginManagerAdminSettings {
 		constructor() {
-			this.plugins = ko.observableArray();
+			// the two groups never change; a loop that rebuilds them loses one
+			this.groups = [['Plugins', 'plugin'], ['Themes', 'theme']]
+				.map(([title, type]) => ({ title, type, items: ko.observableArray(), page: this }));
 			this.errors = ko.observableArray();
 			this.log = ko.observableArray();
 			// keeps the newest line in view; waits for the text to be drawn
@@ -42,7 +44,8 @@
 				this.rate(!rate ? '' : 'GitHub requests left: ' + rate.remaining + ' of ' + rate.limit
 					+ (rate.token ? ' with the token' : ' without a token') + ', resets at ' + rate.reset + ' UTC');
 				this.errors(data.errors);
-				this.plugins(data.plugins.map(plugin => this.row(plugin)));
+				const rows = data.plugins.map(plugin => this.row(plugin));
+				this.groups.forEach(group => group.items(rows.filter(row => row.type === group.type)));
 			});
 		}
 

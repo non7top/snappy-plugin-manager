@@ -9,7 +9,7 @@ use K2gl\Sigstore\TrustedRoot;
 
 /**
  * Repository contract for plugins and themes:
- *   name     repository name without "snappymail-theme-" (themes only) or "snappymail-"
+ *   name     repository "snappymail-theme-<name>" for a theme, "snappymail-<name>" or "<name>" for a plugin
  *   release  tag vX.Y.Z with <name>-X.Y.Z.tgz and <name>-X.Y.Z.tgz.cosign.bundle
  *   signer   .github/workflows/release.yml of the same repository
  *   plugin   <name>/index.php, class <Name>Plugin, VERSION = 'X.Y.Z'
@@ -145,8 +145,9 @@ class Installer
 
 			$this->extract($archive, "{$work}/out", $name);
 			$type = $this->assertPackage("{$work}/out", $name, $version);
-			if ('theme' !== $type && 0 === \stripos(\basename($repo), 'snappymail-theme-')) {
-				throw new \RuntimeException("{$repo} is named as a theme but holds a {$type}");
+			// the list is split by repository name, before anything is downloaded
+			if (static::repoType($repo) !== $type) {
+				throw new \RuntimeException("{$repo} is named as a " . static::repoType($repo) . " but holds a {$type}");
 			}
 			$marker = $this->marker($name);
 			$target = $this->dirs()[$type] . $name;
@@ -199,6 +200,12 @@ class Installer
 		$this->note("Uninstalled {$marker['type']} {$name}");
 	}
 
+	/** @return string "plugin" or "theme" */
+	private static function repoType(string $repo): string
+	{
+		return 0 === \stripos(\basename($repo), 'snappymail-theme-') ? 'theme' : 'plugin';
+	}
+
 	public static function pluginName(string $repo): string
 	{
 		$name = \preg_replace('/^snappymail-(theme-)?/', '', \strtolower(\basename($repo)));
@@ -235,7 +242,7 @@ class Installer
 		$managed = $marker && 0 === \strcasecmp($marker['repo'], $repo);
 		return array(
 			'name' => $name,
-			'type' => $managed ? $marker['type'] : '',
+			'type' => $managed ? $marker['type'] : static::repoType($repo),
 			'repo' => $repo,
 			'configured' => $configured,
 			'managed' => $managed,
