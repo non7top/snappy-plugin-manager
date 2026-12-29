@@ -35,11 +35,13 @@ class Installer
 
 	private bool $fresh = false;
 
+	private bool $refused = false;
+
 	public function __construct(private string $token = '')
 	{
 	}
 
-	/** @return array{plugins: array, errors: string[]} */
+	/** @return array{plugins: array, errors: string[], rate: ?array} */
 	public function list(string $config, bool $check, bool $fresh = false): array
 	{
 		$this->fresh = $fresh;
@@ -74,7 +76,16 @@ class Installer
 				}
 			}
 		}
-		return array('plugins' => \array_values($plugins), 'errors' => $errors);
+		$rate = null;
+		try {
+			$rate = $this->rate();
+		} catch (\Throwable $e) {
+			$errors[] = $e->getMessage();
+		}
+		if ($this->refused) {
+			$errors[] = 'GitHub refused the token, continuing without it. Check it in the plugin settings.';
+		}
+		return array('plugins' => \array_values($plugins), 'errors' => $errors, 'rate' => $rate);
 	}
 
 	/** $takeOver replaces a hand-installed folder with the verified release */
@@ -289,6 +300,18 @@ class Installer
 		return $releases;
 	}
 
+	/** asking for this does not count against the limit */
+	private function rate(): ?array
+	{
+		$core = \json_decode($this->get('https://api.github.com/rate_limit'), true)['resources']['core'] ?? null;
+		return isset($core['limit'], $core['remaining'], $core['reset']) ? array(
+			'limit' => (int) $core['limit'],
+			'remaining' => (int) $core['remaining'],
+			'reset' => \gmdate('H:i', (int) $core['reset']),
+			'token' => '' !== $this->token && !$this->refused
+		) : null;
+	}
+
 	/** GitHub allows 60 anonymous API requests an hour, so answers are reused */
 	private function api(string $path): string
 	{
@@ -307,6 +330,12 @@ class Installer
 	{
 		$body = \fopen('php://temp', 'w+b');
 		$response = $this->request($url, $body);
+		if (401 === $response->status && $this->sendsToken($url)) {
+			$this->refused = true;
+			\ftruncate($body, 0);
+			\rewind($body);
+			$response = $this->request($url, $body);
+		}
 		if (302 === $response->status && \str_starts_with($url, 'https://github.com/')) {
 			$target = (string) $response->getRedirectLocation();
 			if ('https' !== \parse_url($target, \PHP_URL_SCHEME)
@@ -321,9 +350,6 @@ class Installer
 			throw new \RuntimeException('GitHub request limit reached, try again after '
 				. \gmdate('H:i', (int) $response->getHeader('x-ratelimit-reset')) . ' UTC');
 		}
-		if (401 === $response->status) {
-			throw new \RuntimeException('GitHub refused the token, check it in the plugin settings');
-		}
 		if (200 !== $response->status) {
 			throw new \RuntimeException("HTTP {$response->status} from {$url}"
 				. (\in_array($response->status, array(403, 429)) ? ' (GitHub rate limit?)' : ''));
@@ -337,6 +363,12 @@ class Installer
 		return $data;
 	}
 
+	// only the API gets the token, never a download or the host it redirects to
+	private function sendsToken(string $url): bool
+	{
+		return '' !== $this->token && !$this->refused && \str_starts_with($url, 'https://api.github.com/');
+	}
+
 	private function request(string $url, $body): \SnappyMail\HTTP\Response
 	{
 		$http = \SnappyMail\HTTP\Request::factory();
@@ -344,12 +376,13 @@ class Installer
 		$http->max_redirects = 0;
 		$http->verify_peer = true;
 		$http->streamBodyTo($body);
-		// only the API gets the token, never a download or the host it redirects to
-		if ('' !== $this->token && \str_starts_with($url, 'https://api.github.com/')) {
-			if (!\preg_match('/^[A-Za-z0-9_]+$/D', $this->token)) {
-				throw new \RuntimeException('The GitHub token has characters a token cannot have');
+		if ($this->sendsToken($url)) {
+			// a line break would add headers of its own
+			if (\preg_match('/^[A-Za-z0-9_]+$/D', $this->token)) {
+				$http->addHeader("Authorization: Bearer {$this->token}");
+			} else {
+				$this->refused = true;
 			}
-			$http->addHeader("Authorization: Bearer {$this->token}");
 		}
 		$response = $http->doRequest('GET', $url);
 		if (!$response) {

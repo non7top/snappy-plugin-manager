@@ -30,8 +30,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         print(f'authorization=[{sent}] {self.path}', flush=True)
         answer = ANSWERS.get(self.path)
         status, headers = (404 if answer is None else 200), {}
+        if sent == 'Bearer ghp_bad':
+            status, answer = 401, {'message': 'Bad credentials'}
+        elif self.path == '/rate_limit':
+            limit = 5000 if sent else 60
+            status, answer = 200, {'resources': {'core': {'limit': limit, 'remaining': limit - 1, 'reset': 45240}}}
         # "echo" describes itself with what it was sent, "limited" has used up its requests
-        if self.path == f'/repos/{OWNER}/echo':
+        elif self.path == f'/repos/{OWNER}/echo':
             status, answer = 200, {'full_name': f'{OWNER}/echo', 'description': sent}
         elif self.path == f'/repos/{OWNER}/limited':
             status, headers = 403, {'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '45240'}

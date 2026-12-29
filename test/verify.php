@@ -170,7 +170,8 @@ class Counting extends \SnappyPluginManager\Installer
 
 	protected function get(string $url): string
 	{
-		++$this->asked;
+		// the limit itself is asked every time and costs nothing
+		$this->asked += !\str_ends_with($url, '/rate_limit');
 		return parent::get($url);
 	}
 }
@@ -184,7 +185,17 @@ $echo = 'https://github.com/non7top/echo';
 $sent = fn(string $token) => (new \SnappyPluginManager\Installer($token))->list($echo, true, true)['plugins'][0];
 $check('token sent to the API', 'Bearer ghp_unit' === $sent('ghp_unit')['description']);
 $check('no token, no header', '' === $sent('')['description']);
-$check('token with a line break refused', \str_contains($sent("a\r\nX: y")['error'], 'characters'));
+
+$listed = fn(string $token) => (new \SnappyPluginManager\Installer($token))->list($echo, true, true);
+$good = $listed('ghp_unit');
+$check('requests left shown with a token', 4999 === $good['rate']['remaining'] && 5000 === $good['rate']['limit']
+	&& $good['rate']['token'] && '12:34' === $good['rate']['reset'] && !$good['errors']);
+foreach (array('refused token' => 'ghp_bad', 'token with a line break' => "a\r\nX: y") as $case => $token) {
+	$result = $listed($token);
+	$check("{$case} reported", \str_contains(\implode($result['errors']), 'refused the token'));
+	$check("{$case}: continued without it", '' === $result['plugins'][0]['error'] && '' === $result['plugins'][0]['description']
+		&& 60 === $result['rate']['limit'] && !$result['rate']['token']);
+}
 
 $limited = $installer->list('https://github.com/non7top/limited', true, true)['plugins'][0];
 $check('reset time of the limit shown', \str_ends_with($limited['error'], 'try again after 12:34 UTC'), $limited['error']);
