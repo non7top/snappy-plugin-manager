@@ -87,14 +87,16 @@ class SnappyPluginManagerPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->Manager()->Actions()->IsAdminLoggined();
 		require_once __DIR__ . '/vendor/autoload.php';
 		require_once __DIR__ . '/lib/Installer.php';
+		$installer = new \SnappyPluginManager\Installer(
+			(string) $this->Config()->getDecrypted('plugin', 'token', '')
+		);
 		try {
-			$result = array('data' => $work(new \SnappyPluginManager\Installer(
-				(string) $this->Config()->getDecrypted('plugin', 'token', '')
-			)));
+			$result = array('data' => $work($installer));
 		} catch (\Throwable $e) {
 			\SnappyMail\Log::error('snappy-plugin-manager', "{$function}: {$e->getMessage()}");
 			$result = array('error' => $e->getMessage());
 		}
+		$result['log'] = $installer->log();
 		return $this->jsonResponse($action, $result);
 	}
 }

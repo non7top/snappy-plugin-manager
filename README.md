@@ -57,6 +57,9 @@ own key and sent to `api.github.com` only.
 The page shows how many requests are left. If GitHub refuses the token, the page says so
 and carries on without it.
 
+The steps of each action (requests, download, attestation check) are listed below the table
+once it finishes, and go to SnappyMail's log if that is enabled.
+
 The signature proves that the release workflow of that repository built the archive.
 It says nothing about what the code does, so list only repositories you trust.
 
