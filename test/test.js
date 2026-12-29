@@ -115,9 +115,12 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 				&& [false, 'Take over'].includes(foreign.install) && !foreign.uninstall);
 			const colour = await page.$eval('.spm-refresh', e => getComputedStyle(e).backgroundColor);
 			const [r, g, b] = colour.match(/\d+/g).map(Number);
-			check('full refresh button is orange', r > 200 && g > 100 && g < 200 && b < 100, colour);
+			check('full refresh button is reddish orange', r > 200 && g > 40 && g < 100 && b < 60, colour);
 			await page.click('.spm-refresh');
 			await page.waitForSelector('.spm-check:not([disabled])', { timeout: 200000 });
+			const widths = await page.$$eval('div[data-type] table', tables => tables.map(t =>
+				[...t.querySelectorAll('th')].map(th => Math.round(th.getBoundingClientRect().width)).join()));
+			check('both tables have the same columns', 2 === widths.length && widths[0] === widths[1], widths.join(' | '));
 			check('full refresh lists releases', 'Install' === (await row(page, 'cache-browser')).install);
 			await page.click('tr[data-plugin="cache-browser"] .spm-install');
 			const done = await waitRow(page, 'cache-browser', r => 'up to date' === r.status);
@@ -125,6 +128,20 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 			const log = await page.$eval('.spm-log', e => e.offsetParent && e.textContent);
 			check('steps shown', /Archive downloaded[\s\S]*Checking the Sigstore attestation[\s\S]*Attestation verified[\s\S]*Installed plugin/
 				.test(log), log);
+
+			// the install is faked: only what the page does afterwards is tested
+			await page.setRequestInterception(true);
+			page.on('request', r => (r.postData() || '').includes('PluginSpmInstall')
+				? r.respond({ contentType: 'application/json', body: '{"Result":{"data":[],"log":[]}}' })
+				: r.continue());
+			await page.evaluate(() => {
+				window.stale = true;
+				ko.dataFor(document.querySelector('.spm-log'))
+					.install({ name: 'snappy-plugin-manager', repo: 'x', foreign: false, version: () => '9.9.9' });
+			});
+			const reloaded = await page.waitForFunction(() => !window.stale, { timeout: 30000 })
+				.then(() => true, () => false);
+			check('page reloaded after updating itself', reloaded);
 		} else if ('takeover' === mode) {
 			const byHand = await waitRow(page, 'cache-browser', r => 'Take over' === r.install);
 			check('take over offered', /not managed/.test(byHand.status) && !byHand.uninstall);

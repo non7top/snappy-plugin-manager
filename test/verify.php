@@ -60,6 +60,7 @@ class Crafted extends \SnappyPluginManager\Installer
 	public string $repo = 'test/snappymail-theme-night';
 	public string $version = '1.0.0';
 	public string $archive = '';
+	public string $requires = '';
 
 	protected function verify(string $archive, string $bundle, string $repo): void
 	{
@@ -73,10 +74,14 @@ class Crafted extends \SnappyPluginManager\Installer
 			return parent::get($url);
 		}
 		$name = static::pluginName($this->repo);
-		$file = "https://github.com/{$this->repo}/releases/download/v{$this->version}/{$name}-{$this->version}.tgz";
+		$asset = \str_contains($this->repo, '/snappymail-theme-') ? \basename($this->repo) : $name;
+		$file = "https://github.com/{$this->repo}/releases/download/v{$this->version}/{$asset}-{$this->version}.tgz";
 		if (\str_ends_with($url, '/releases.atom')) {
 			return "<link href=\"https://github.com/{$this->repo}/releases\"/>"
 				. "<link href=\"https://github.com/{$this->repo}/releases/tag/v{$this->version}\"/>";
+		}
+		if (\str_ends_with($url, '/night/REQUIRES')) {
+			return $this->requires;
 		}
 		return $file === $url ? $this->archive : \json_encode(array('full_name' => $this->repo));
 	}
@@ -158,6 +163,15 @@ $check('required plugin installed from the list and enabled: ' . \implode($warni
 	&& \in_array('cache-browser', \SnappyMail\Repository::getEnabledPackagesNames()));
 $themes->uninstall('cache-browser');
 $themes->uninstall('night');
+
+$themes->requires = "snappy-plugin-manager\nno-such-plugin\ncache-browser\n";
+$needs = $themes->list("{$url}\n{$config}", true)['plugins'];
+$needs = \array_column($needs, 'requires', 'name')['night'];
+$check('list says what a theme needs: ' . \implode(', ', $needs), array(
+	'snappy-plugin-manager (installed)',
+	'no-such-plugin (not installed, its repository is not in the list)',
+	'cache-browser (not installed, comes with the theme)'
+) === $needs);
 
 $themes->archive = tgz($good);
 $install();

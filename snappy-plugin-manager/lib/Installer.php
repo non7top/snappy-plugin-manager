@@ -7,15 +7,7 @@ use K2gl\Sigstore\IdentityPolicy;
 use K2gl\Sigstore\SigstoreVerifier;
 use K2gl\Sigstore\TrustedRoot;
 
-/**
- * Repository contract for plugins and themes:
- *   name     repository "snappymail-theme-<name>" for a theme, "snappymail-<name>" or "<name>" for a plugin
- *   release  tag vX.Y.Z with <name>-X.Y.Z.tgz and <name>-X.Y.Z.tgz.cosign.bundle
- *   signer   .github/workflows/release.yml of the same repository
- *   plugin   <name>/index.php, class <Name>Plugin, VERSION = 'X.Y.Z'
- *   theme    <name>/styles.css or styles.less, <name>/VERSION holding X.Y.Z, static files only;
- *            optional <name>/REQUIRES naming the plugins it needs, one per line
- */
+/** What a repository must provide: docs/contract.md */
 class Installer
 {
 	// only plugins carrying this file were installed by us and may be changed
@@ -84,8 +76,13 @@ class Installer
 					$errors[] = "{$repo}: no description, {$e->getMessage()}";
 				}
 				try {
-					$row['versions'] = \array_keys($this->releases($repo, $name)[1]);
+					[$fullName, $releases] = $this->releases($repo, $name);
+					$row['versions'] = \array_keys($releases);
 					$row['checked'] = true;
+					if ($releases && 'theme' === static::repoType($repo)) {
+						$needed = $this->announced($fullName, $name, \reset($releases)['tag']);
+						$row['requires'] = null === $needed ? $row['requires'] : $this->states($config, $needed);
+					}
 				} catch (\Throwable $e) {
 					$row['error'] = $e->getMessage();
 				}
@@ -154,7 +151,7 @@ class Installer
 			if (static::repoType($repo) !== $type) {
 				throw new \RuntimeException("{$repo} is named as a " . static::repoType($repo) . " but holds a {$type}");
 			}
-			$required = 'theme' === $type ? $this->required("{$work}/out/{$name}/REQUIRES") : array();
+			$required = 'theme' === $type ? $this->required(self::read("{$work}/out/{$name}/REQUIRES")) : array();
 			$marker = $this->marker($name);
 			$target = $this->dirs()[$type] . $name;
 			if ($marker ? $marker['type'] !== $type : ($takeOver ? !\is_dir($target) : \file_exists($target))) {
@@ -247,8 +244,13 @@ class Installer
 		$exists = \is_dir(APP_PLUGINS_PATH . $name) || \is_file(APP_PLUGINS_PATH . "{$name}.phar")
 			|| \is_dir($this->dirs()['theme'] . $name);
 		$managed = $marker && 0 === \strcasecmp($marker['repo'], $repo);
+		$requires = array();
+		if ($managed && 'theme' === $marker['type']) {
+			$requires = $this->states('', $this->required(self::read($this->dirs()['theme'] . "{$name}/REQUIRES")));
+		}
 		return array(
 			'name' => $name,
+			'requires' => $requires,
 			'type' => $managed ? $marker['type'] : static::repoType($repo),
 			'repo' => $repo,
 			'configured' => $configured,
@@ -333,9 +335,11 @@ class Installer
 		$repo = $match[1];
 		\preg_match_all("#href=\"https://github\\.com/{$repo}/releases/tag/(v?(\\d+\\.\\d+\\.\\d+))\"#", $feed, $tags, \PREG_SET_ORDER);
 		$releases = array();
+		// a theme's archive is named like its repository, a plugin's like its folder
+		$asset = 'theme' === static::repoType($repo) ? \basename($repo) : $name;
 		foreach ($tags as [, $tag, $version]) {
-			$file = "https://github.com/{$repo}/releases/download/{$tag}/{$name}-{$version}.tgz";
-			$releases[$version] = array('archive' => $file, 'bundle' => "{$file}.cosign.bundle");
+			$file = "https://github.com/{$repo}/releases/download/{$tag}/{$asset}-{$version}.tgz";
+			$releases[$version] = array('tag' => $tag, 'archive' => $file, 'bundle' => "{$file}.cosign.bundle");
 		}
 		\uksort($releases, fn($a, $b) => \version_compare($b, $a));
 		return array($repo, $releases);
@@ -508,13 +512,62 @@ class Installer
 	}
 
 	/** @return string[] plugin names listed in a theme's REQUIRES */
-	private function required(string $file): array
+	private function required(string $list): array
 	{
-		$plugins = \is_file($file) ? \preg_split('/\s+/', \file_get_contents($file), -1, \PREG_SPLIT_NO_EMPTY) : array();
+		$plugins = \preg_split('/\s+/', $list, -1, \PREG_SPLIT_NO_EMPTY);
 		if (\preg_grep('/^[a-z0-9-]+$/D', $plugins, \PREG_GREP_INVERT)) {
 			throw new \RuntimeException('REQUIRES has a line that is not a plugin name');
 		}
 		return $plugins;
+	}
+
+	private static function read(string $file): string
+	{
+		return \is_file($file) ? \file_get_contents($file) : '';
+	}
+
+	/**
+	 * What the repository says at the release tag, for display only: installing reads the signed archive.
+	 *
+	 * @return ?string[] null if it says nothing
+	 */
+	private function announced(string $repo, string $name, string $tag): ?array
+	{
+		try {
+			$url = "https://raw.githubusercontent.com/{$repo}/{$tag}/{$name}/REQUIRES";
+			return $this->required($this->saved($url, static::CACHE_SECONDS, $this->fresh));
+		} catch (\Throwable $e) {
+			return null;
+		}
+	}
+
+	/** @return string[] each plugin with what installing the theme would find */
+	private function states(string $config, array $plugins): array
+	{
+		$errors = array();
+		$repos = $plugins && $config ? $this->repos($config, $errors) : array();
+		$states = array();
+		foreach ($plugins as $plugin) {
+			if (\is_dir(APP_PLUGINS_PATH . $plugin) || \is_file(APP_PLUGINS_PATH . "{$plugin}.phar")) {
+				$state = \in_array($plugin, \SnappyMail\Repository::getEnabledPackagesNames(), true)
+					? 'installed' : 'not enabled';
+			} else {
+				$state = $this->repoFor($repos, $plugin) ? 'not installed, comes with the theme'
+					: ($config ? 'not installed, its repository is not in the list' : 'not installed');
+			}
+			$states[] = "{$plugin} ({$state})";
+		}
+		return $states;
+	}
+
+	private function repoFor(array $repos, string $plugin): ?string
+	{
+		foreach ($repos as $repo) {
+			if ('plugin' === static::repoType($repo) && static::pluginName($repo) === $plugin) {
+				return $repo;
+			}
+		}
+		return null;
 	}
 
 	/** installs and enables what is missing from the listed repositories; the admin's choices are left alone */
@@ -530,8 +583,7 @@ class Installer
 				}
 				continue;
 			}
-			$matches = \array_filter($repos, fn($repo) => 'plugin' === static::repoType($repo) && static::pluginName($repo) === $plugin);
-			$repo = \reset($matches);
+			$repo = $this->repoFor($repos, $plugin);
 			if (!$repo) {
 				$warnings[] = "The theme needs the plugin {$plugin}. Add its repository to the list, or install it yourself.";
 				continue;
