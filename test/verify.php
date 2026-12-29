@@ -63,10 +63,15 @@ class Crafted extends \SnappyPluginManager\Installer
 
 	protected function verify(string $archive, string $bundle, string $repo): void
 	{
+		// a required plugin comes from its real repository and is checked for real
+		$repo === $this->repo || parent::verify($archive, $bundle, $repo);
 	}
 
 	protected function get(string $url): string
 	{
+		if (!\str_contains($url, $this->repo) && !\str_contains($url, 'release-assets')) {
+			return parent::get($url);
+		}
 		$name = static::pluginName($this->repo);
 		$file = "https://github.com/{$this->repo}/releases/download/v{$this->version}/{$name}-{$this->version}.tgz";
 		if (\str_ends_with($url, '/releases.atom')) {
@@ -109,6 +114,7 @@ foreach (array(
 	'theme with .htaccess' => $good + array('night/.htaccess' => ''),
 	'theme of another version' => array('night/VERSION' => '0.9.0') + $good,
 	'file outside the theme' => $good + array('other/a.css' => ''),
+	'theme requiring a path' => $good + array('night/REQUIRES' => "../plugins\n"),
 	'plugin in a theme repository' => array('night/index.php' => "<?php\nclass NightPlugin { const VERSION = '1.0.0'; }")
 ) as $case => $files) {
 	$themes->archive = tgz($files);
@@ -131,6 +137,27 @@ try {
 }
 $types = \array_column($themes->list("{$url}\nhttps://github.com/test/snappymail-day", false)['plugins'], 'type', 'name');
 $check('type follows the repository name', 'theme' === $types['night'] && 'plugin' === $types['day']);
+
+$needing = function (string $plugin, string $list = '') use ($themes, $url, $good): array {
+	$themes->archive = tgz($good + array('night/REQUIRES' => "{$plugin}\n"));
+	return $themes->install("{$url}\n{$list}", 'test/snappymail-theme-night', '1.0.0');
+};
+$check('required plugin that is enabled: no warning', array() === $needing('snappy-plugin-manager'));
+foreach (array(
+	'no-such-plugin' => 'Add its repository',
+	// installed by hand in the test setup, never enabled
+	'yandex-smartcaptcha' => 'not enabled'
+) as $needed => $text) {
+	$warnings = $needing($needed);
+	$check("theme installed with a warning about {$needed}", \is_file("{$target}/styles.css")
+		&& 1 === \count($warnings) && \str_contains($warnings[0], $text));
+}
+$warnings = $needing('cache-browser', $config);
+$check('required plugin installed from the list and enabled: ' . \implode($warnings), !$warnings
+	&& \is_file(APP_PLUGINS_PATH . 'cache-browser/index.php')
+	&& \in_array('cache-browser', \SnappyMail\Repository::getEnabledPackagesNames()));
+$themes->uninstall('cache-browser');
+$themes->uninstall('night');
 
 $themes->archive = tgz($good);
 $install();
