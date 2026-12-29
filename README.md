@@ -22,7 +22,7 @@ Tested with SnappyMail 3.3.3.
 
 | | |
 |---|---|
-| name | the repository name without `snappymail-`: lowercase letters, digits, `-` |
+| name | the repository name without `snappymail-`, or `snappymail-theme-` for a theme: lowercase letters, digits, `-` |
 | description | the repository description |
 | versions | releases tagged `vX.Y.Z`; drafts and prereleases are ignored |
 | assets | `<name>-X.Y.Z.tgz` and `<name>-X.Y.Z.tgz.cosign.bundle` (`cosign sign-blob --bundle`) |
@@ -34,6 +34,7 @@ A plugin has `<name>/index.php` with `class <Name>Plugin` and `VERSION = 'X.Y.Z'
 A theme has `<name>/styles.css` or `styles.less` and `<name>/VERSION` containing
 `X.Y.Z`, and only static files (css, less, images, fonts, md, LICENSE, NOTICE).
 It is installed into `themes/<name>/` and selected as `<name>@custom`.
+Name its repository `snappymail-theme-<name>`; such a repository cannot hold a plugin.
 
 ## What it touches
 
