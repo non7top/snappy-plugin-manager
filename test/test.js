@@ -131,6 +131,9 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 			const log = await page.$eval('.spm-log', e => e.offsetParent && e.textContent);
 			check('steps shown', /Archive downloaded[\s\S]*Checking the Sigstore attestation[\s\S]*Attestation verified[\s\S]*Installed plugin/
 				.test(log), log);
+			check('actions framed in the log',
+				/= Force full refresh: start =[\s\S]*= Force full refresh: end =[\s\S]*= Install cache-browser [\d.]+: start =[\s\S]*Attestation verified[\s\S]*= Install cache-browser [\d.]+: end =/
+					.test(log), log);
 
 			// the install is faked: only what the page does afterwards is tested
 			await page.setRequestInterception(true);

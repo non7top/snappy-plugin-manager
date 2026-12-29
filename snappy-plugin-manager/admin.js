@@ -29,16 +29,16 @@
 		}
 
 		check() {
-			this.load(true, true);
+			this.load(true, true, false, 'Check for updates');
 		}
 
 		refresh() {
-			this.load(true, true, true);
+			this.load(true, true, true, 'Force full refresh');
 		}
 
 		// only the buttons ask GitHub again, the server remembers the answers
-		load(check, fresh, all) {
-			this.request('SpmList', { check: check ? 1 : 0, fresh: fresh ? 1 : 0, all: all ? 1 : 0 }, data => {
+		load(check, fresh, all, title) {
+			this.request('SpmList', { check: check ? 1 : 0, fresh: fresh ? 1 : 0, all: all ? 1 : 0 }, title, data => {
 				this.checked(check);
 				this.version(data.version);
 				const rate = data.rate;
@@ -85,7 +85,7 @@
 			}
 			this.warnings([]);
 			this.request('SpmInstall', { repo: plugin.repo, version: plugin.version(), takeOver: plugin.foreign ? 1 : 0 },
-				warnings => {
+				'Install ' + plugin.name + ' ' + plugin.version(), warnings => {
 					// this tab still runs the old version of the manager's page
 					if ('snappy-plugin-manager' === plugin.name) {
 						location.reload();
@@ -98,20 +98,35 @@
 
 		uninstall(plugin) {
 			if (confirm('Uninstall ' + plugin.name + '?')) {
-				this.request('SpmUninstall', { name: plugin.name }, () => this.load(this.checked()));
+				this.request('SpmUninstall', { name: plugin.name }, 'Uninstall ' + plugin.name,
+					() => this.load(this.checked()));
 			}
 		}
 
-		request(action, params, done) {
+		// kept across actions, so an install stays readable after the list reloads
+		write(lines) {
+			this.log(this.log().concat(lines).slice(-200));
+		}
+
+		// a list loaded without a button has no title, and is framed only if it logged something
+		request(action, params, title, done) {
 			if (this.busy()) {
 				return;
 			}
 			this.busy(true);
+			const mark = state => new Date().toISOString().slice(11, 19)
+				+ ' ===== ' + (title || 'Refresh list') + ': ' + state + ' =====';
+			title && this.write([mark('start')]);
 			rl.pluginRemoteRequest((iError, response) => {
 				this.busy(false);
-				const result = response?.Result;
-				// kept across actions, so an install stays readable after the list reloads
-				this.log(this.log().concat(result?.log || []).slice(-200));
+				const result = response?.Result,
+					lines = result?.log || [],
+					failed = iError || !result || result.error;
+				if (title) {
+					this.write(lines.concat(mark(failed ? 'failed' : 'end')));
+				} else if (lines.length) {
+					this.write([mark('start'), ...lines, mark(failed ? 'failed' : 'end')]);
+				}
 				if (iError || !result) {
 					this.errors(['Request failed' + (iError ? ' (' + iError + ')' : '')]);
 				} else if (result.error) {
