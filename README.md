@@ -43,8 +43,13 @@ Anything else under the same name is shown as not managed and left alone, unless
 they live outside the folder. Linked folders and `.phar` plugins cannot be taken over.
 
 Releases are checked when you press "Check for updates"; nothing runs on its own.
-GitHub allows 60 anonymous API requests per hour and IP, and a check takes two per
-repository.
+GitHub allows 60 anonymous API requests per hour and IP. The button takes two per
+repository; installing reuses its answers for an hour.
+
+A GitHub token in the plugin settings raises the limit to 5000. It only reads public
+repositories: create a fine-grained token with "Public repositories" access and no
+permissions (a classic token needs no scopes). It is stored encrypted with SnappyMail's
+own key and sent to `api.github.com` only.
 
 The signature proves that the release workflow of that repository built the archive.
 It says nothing about what the code does, so list only repositories you trust.

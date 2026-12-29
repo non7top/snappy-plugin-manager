@@ -41,7 +41,12 @@ class SnappyPluginManagerPlugin extends \RainLoop\Plugins\AbstractPlugin
 			\RainLoop\Plugins\Property::NewInstance('repos')->SetLabel('GitHub repositories with plugins')
 				->SetType(\RainLoop\Enumerations\PluginPropertyType::STRING_TEXT)
 				->SetDescription('One https://github.com/owner/repo URL per line')
-				->SetDefaultValue('')
+				->SetDefaultValue(''),
+			\RainLoop\Plugins\Property::NewInstance('token')->SetLabel('GitHub token (optional)')
+				->SetType(\RainLoop\Enumerations\PluginPropertyType::PASSWORD)
+				->SetEncrypted()
+				->SetDescription('Raises the limit from 60 to 5000 requests an hour. A fine-grained token for public '
+					. 'repositories with no permissions is enough')
 		);
 	}
 
@@ -49,7 +54,8 @@ class SnappyPluginManagerPlugin extends \RainLoop\Plugins\AbstractPlugin
 	{
 		return $this->run(__FUNCTION__, 'SpmList', fn($installer) => $installer->list(
 			(string) $this->Config()->Get('plugin', 'repos', ''),
-			!empty($this->jsonParam('check'))
+			!empty($this->jsonParam('check')),
+			!empty($this->jsonParam('fresh'))
 		) + array('version' => self::VERSION));
 	}
 
@@ -81,7 +87,9 @@ class SnappyPluginManagerPlugin extends \RainLoop\Plugins\AbstractPlugin
 		require_once __DIR__ . '/vendor/autoload.php';
 		require_once __DIR__ . '/lib/Installer.php';
 		try {
-			$result = array('data' => $work(new \SnappyPluginManager\Installer()));
+			$result = array('data' => $work(new \SnappyPluginManager\Installer(
+				(string) $this->Config()->getDecrypted('plugin', 'token', '')
+			)));
 		} catch (\Throwable $e) {
 			\SnappyMail\Log::error('snappy-plugin-manager', "{$function}: {$e->getMessage()}");
 			$result = array('error' => $e->getMessage());

@@ -50,6 +50,9 @@ printf '<?php\nclass CacheBrowserPlugin extends \\RainLoop\\Plugins\\AbstractPlu
 run_browser takeover
 test ! -e "$D/plugins/cache-browser"
 
+run_browser token
+# stored encrypted
+test "$(grep -c ghp_endtoend "$D/configs/plugin-snappy-plugin-manager.json")" = 0
 # SnappyMail's exception handler exits 0, so the last line is required too
 compose exec -T -e PHP_INI_SCAN_DIR=:/tmp web php /test/verify.php | tee "$WORK/verify.log"
 grep -qx DONE "$WORK/verify.log"

@@ -56,6 +56,26 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 		await page.type('input[type=password]', password);
 		await page.keyboard.press('Enter');
 		await sleep(3000);
+		if ('token' === mode) {
+			const admin = (Action, params) => page.evaluate(async body => {
+				const response = await fetch('/?/Json/&q[]=/0/', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json', 'X-SM-Token': rl.settings.app('token') },
+					body: JSON.stringify(body)
+				});
+				return response.json();
+			}, { Action, ...params });
+			const id = 'snappy-plugin-manager',
+				repos = 'https://github.com/non7top/echo';
+			const saved = await admin('AdminPluginSettingsUpdate', { id, settings: { repos, token: 'ghp_endtoend' } });
+			check('token saved', true === saved.Result, JSON.stringify(saved));
+			const loaded = await admin('AdminPluginLoad', { id });
+			check('token not sent back to the browser', !JSON.stringify(loaded).includes('ghp_endtoend'));
+			const list = await admin('PluginSpmList', { check: 1, fresh: 1 });
+			check('saved token used', 'Bearer ghp_endtoend' === list.Result?.data?.plugins[0].description, JSON.stringify(list));
+			await browser.close();
+			process.exit(failed ? 1 : 0);
+		}
 		await page.goto(URL + '#/plugin-manager', { waitUntil: 'domcontentloaded' });
 		await page.waitForSelector('tr[data-plugin]');
 		await page.waitForSelector('.spm-check:not([disabled])', { visible: true });

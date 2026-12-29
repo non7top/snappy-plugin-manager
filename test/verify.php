@@ -163,6 +163,31 @@ $errors = $installer->list(\implode("\n", array(
 $check('odd repository URLs refused', 7 === \count($errors['errors'])
 	&& !\array_filter($errors['plugins'], fn($p) => $p['configured']));
 
+class Counting extends \SnappyPluginManager\Installer
+{
+	public int $asked = 0;
+
+	protected function get(string $url): string
+	{
+		++$this->asked;
+		return parent::get($url);
+	}
+}
+$counting = new Counting();
+$counting->list($config, true, true);
+$check('the button asks GitHub', 2 === $counting->asked);
+$saved = $counting->list($config, true);
+$check('saved answers reused', 2 === $counting->asked && $saved['plugins'][0]['versions']);
+
+$echo = 'https://github.com/non7top/echo';
+$sent = fn(string $token) => (new \SnappyPluginManager\Installer($token))->list($echo, true, true)['plugins'][0];
+$check('token sent to the API', 'Bearer ghp_unit' === $sent('ghp_unit')['description']);
+$check('no token, no header', '' === $sent('')['description']);
+$check('token with a line break refused', \str_contains($sent("a\r\nX: y")['error'], 'characters'));
+
+$limited = $installer->list('https://github.com/non7top/limited', true, true)['plugins'][0];
+$check('reset time of the limit shown', \str_ends_with($limited['error'], 'try again after 12:34 UTC'), $limited['error']);
+
 if (\is_file(APP_PRIVATE_DATA . 'evil.css') || \is_file('/tmp/evil.css') || \is_dir(APP_PLUGINS_PATH . 'cache-browser') || \glob(APP_PRIVATE_DATA . 'snappy-plugin-manager-*')) {
 	echo "FAIL refused package left files behind\n";
 	++$failed;
