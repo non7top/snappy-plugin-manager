@@ -72,6 +72,14 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 			await page.click('tr[data-plugin="cache-browser"] .spm-install');
 			const done = await waitRow(page, 'cache-browser', r => 'up to date' === r.status);
 			check('installed and verified', !!done.installed && done.uninstall, done.installed);
+		} else if ('takeover' === mode) {
+			const byHand = await waitRow(page, 'cache-browser', r => 'Take over' === r.install);
+			check('take over offered', /not managed/.test(byHand.status) && !byHand.uninstall);
+			await page.click('tr[data-plugin="cache-browser"] .spm-install');
+			const done = await waitRow(page, 'cache-browser', r => 'up to date' === r.status);
+			check('taken over', !!done.installed && done.uninstall, done.installed);
+			await page.click('tr[data-plugin="cache-browser"] .spm-uninstall');
+			await waitRow(page, 'cache-browser', r => 'not installed' === r.status);
 		} else {
 			const old = await waitRow(page, 'cache-browser', r => 'update available' === r.status);
 			check('update offered', 'Update' === old.install);
