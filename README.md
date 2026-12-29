@@ -24,7 +24,7 @@ Tested with SnappyMail 3.3.3.
 |---|---|
 | name | the repository name without `snappymail-`, or `snappymail-theme-` for a theme: lowercase letters, digits, `-` |
 | description | the repository description |
-| versions | releases tagged `vX.Y.Z`; drafts and prereleases are ignored |
+| versions | recent releases tagged `vX.Y.Z`; one marked as a prerelease counts too |
 | assets | `<name>-X.Y.Z.tgz` and `<name>-X.Y.Z.tgz.cosign.bundle` (`cosign sign-blob --bundle`) |
 | signer | `.github/workflows/release.yml` of the same repository |
 | archive | gzip tar made by GNU tar, plain files and folders below `<name>/` only |
@@ -44,8 +44,10 @@ Anything else under the same name is shown as not managed and left alone, unless
 they live outside the folder. Linked folders and `.phar` plugins cannot be taken over.
 
 Releases are checked when you press "Check for updates"; nothing runs on its own.
-GitHub allows 60 anonymous API requests per hour and IP. The button takes two per
-repository; installing reuses its answers for an hour.
+Versions come from each repository's public release feed, which is outside GitHub's API
+limit; an answer is reused for an hour unless you press the button. Only the repository
+descriptions use the API (60 anonymous requests per hour and IP): one request each,
+reused for a week. "Force full refresh" asks for everything again.
 
 A GitHub token in the plugin settings raises the limit to 5000. It only reads public
 repositories: create a fine-grained token with "Public repositories" access and no

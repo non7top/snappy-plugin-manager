@@ -23,9 +23,13 @@
 			this.load(true, true);
 		}
 
-		// only the button asks GitHub again, the server remembers the answers
-		load(check, fresh) {
-			this.request('SpmList', { check: check ? 1 : 0, fresh: fresh ? 1 : 0 }, data => {
+		refresh() {
+			this.load(true, true, true);
+		}
+
+		// only the buttons ask GitHub again, the server remembers the answers
+		load(check, fresh, all) {
+			this.request('SpmList', { check: check ? 1 : 0, fresh: fresh ? 1 : 0, all: all ? 1 : 0 }, data => {
 				this.checked(check);
 				this.version(data.version);
 				const rate = data.rate;

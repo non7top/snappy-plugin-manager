@@ -55,8 +55,9 @@ class SnappyPluginManagerPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return $this->run(__FUNCTION__, 'SpmList', fn($installer) => $installer->list(
 			(string) $this->Config()->Get('plugin', 'repos', ''),
 			!empty($this->jsonParam('check')),
-			!empty($this->jsonParam('fresh'))
-		) + array('version' => self::VERSION));
+			!empty($this->jsonParam('fresh')),
+			!empty($this->jsonParam('all'))
+		) +array('version' => self::VERSION));
 	}
 
 	public function DoInstall(): array

@@ -3,6 +3,8 @@
 	<p>Repositories are set in the settings of this plugin under Extensions. New plugins are enabled there too; a new theme appears as name@custom in the theme list.</p>
 	<p>
 		<button type="button" class="btn btn-success spm-check" data-bind="click: check, disable: busy">Check for updates</button>
+		<button type="button" class="btn btn-warning spm-refresh" data-bind="click: refresh, disable: busy"
+			title="Also asks for the descriptions again: one API request per repository">Force full refresh</button>
 		<i class="icon-spinner" data-bind="visible: busy"></i>
 		<span class="spm-hint" data-bind="visible: !checked() &amp;&amp; !busy()">Press "Check for updates" to see releases.</span>
 	</p>
