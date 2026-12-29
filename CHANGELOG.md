@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/non7top/snappy-plugin-manager/compare/v0.3.0...v0.4.0) (2026-12-29)
+
+
+### Features
+
+* show the requests left and carry on without a refused token ([e875ede](https://github.com/non7top/snappy-plugin-manager/commit/e875ede2f145bfe0b916623c6ee7e3afdc2f9b83))
+* show the requests left and carry on without a refused token ([0bc10c0](https://github.com/non7top/snappy-plugin-manager/commit/0bc10c073a44af40155cc3350e8643dbdb0d1925))
+
 ## [0.3.0](https://github.com/non7top/snappy-plugin-manager/compare/v0.2.0...v0.3.0) (2026-12-29)
 
 
