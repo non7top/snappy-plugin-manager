@@ -6,20 +6,10 @@ export WORK=${WORK:-/tmp/snappy-plugin-manager-test}
 DOCKER_UID=$(id -u) DOCKER_GID=$(id -g)
 export DOCKER_UID DOCKER_GID
 compose() { docker compose -f "$here/compose.yml" "$@"; }
-cleanup() { compose down -v >/dev/null 2>&1 || true; rm -rf "$WORK/snappymail"; }
+cleanup() { compose down -v >/dev/null 2>&1 || true; rm -rf "$WORK/snappymail" "$WORK/tls"; }
 trap cleanup EXIT
 
-# a run makes about 30 of the 60 anonymous GitHub API requests an hour; do not start one that cannot finish
-NEEDED=32
-read -r left reset < <(curl -sSf https://api.github.com/rate_limit |
-    python3 -I -c 'import json,sys; c = json.load(sys.stdin)["resources"]["core"]; print(c["remaining"], c["reset"])')
-if [ "$left" -lt "$NEEDED" ]; then
-    wait=$((reset - $(date +%s) + 10))
-    echo "only $left GitHub API requests left, waiting ${wait}s for the limit to reset"
-    sleep "$wait"
-fi
-
-mkdir -p "$WORK/snappymail" "$WORK/shots"
+mkdir -p "$WORK/snappymail" "$WORK/shots" "$WORK/tls"
 curl -sSfLo "$WORK/sm.tgz" https://github.com/the-djmaze/snappymail/releases/download/v3.3.3/snappymail-3.3.3.tar.gz
 echo "fc94480050e3d8a4dea4911561444a09ca881f17a46e527fa75ff830217ab88d  $WORK/sm.tgz" | sha256sum -c --quiet
 tar xzf "$WORK/sm.tgz" -C "$WORK/snappymail"
@@ -54,4 +44,4 @@ run_browser update
 test ! -e "$D/plugins/cache-browser"
 grep -q 'By hand' "$D/plugins/yandex-smartcaptcha/index.php"
 
-compose exec -T web php /test/verify.php
+compose exec -T -e PHP_INI_SCAN_DIR=:/tmp web php /test/verify.php
