@@ -161,6 +161,9 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 				JSON.stringify(marks));
 			const tint = name => page.$eval(`tr[data-plugin="${name}"] select`, e => getComputedStyle(e).backgroundColor);
 			check('release tinted blue while an update waits', 'rgb(207, 226, 255)' === await tint('cache-browser'));
+			const stripes = await page.$$eval('div[data-type="plugin"] tbody tr', rows => rows.slice(0, 2)
+				.map(tr => getComputedStyle(tr.querySelector('td')).backgroundColor));
+			check('rows alternate', 2 === stripes.length && stripes[0] !== stripes[1], stripes.join(' | '));
 			await page.screenshot({ path: '/shots/update.png' });
 			await page.click('tr[data-plugin="cache-browser"] .spm-install');
 			const done = await waitRow(page, 'cache-browser', r => 'up to date' === r.status);
