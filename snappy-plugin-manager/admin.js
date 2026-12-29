@@ -11,11 +11,11 @@
 			this.errors = ko.observableArray();
 			this.version = ko.observable('');
 			this.busy = ko.observable(false);
-			this.checked = false;
+			this.checked = ko.observable(false);
 		}
 
 		onShow() {
-			this.load(this.checked);
+			this.load(this.checked());
 		}
 
 		check() {
@@ -24,7 +24,7 @@
 
 		load(check) {
 			this.request('SpmList', { check: check ? 1 : 0 }, data => {
-				this.checked = check;
+				this.checked(check);
 				this.version(data.version);
 				this.errors(data.errors);
 				this.plugins(data.plugins.map(plugin => this.row(plugin)));
@@ -65,7 +65,7 @@
 
 		uninstall(plugin) {
 			if (confirm('Uninstall ' + plugin.name + '?')) {
-				this.request('SpmUninstall', { name: plugin.name }, () => this.load(this.checked));
+				this.request('SpmUninstall', { name: plugin.name }, () => this.load(this.checked()));
 			}
 		}
 

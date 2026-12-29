@@ -59,9 +59,12 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 		await page.goto(URL + '#/plugin-manager', { waitUntil: 'domcontentloaded' });
 		await page.waitForSelector('tr[data-plugin]');
 		await page.waitForSelector('.spm-check:not([disabled])', { visible: true });
+		check('hint before the check', await page.$eval('.spm-hint', e => null !== e.offsetParent));
 		await page.click('.spm-check');
 		const version = await page.$eval('.spm-version', e => e.textContent);
 		check('own version shown', /^\d+\.\d+\.\d+$/.test(version), version);
+
+		await page.waitForSelector('.spm-hint', { hidden: true, timeout: 200000 });
 
 		if ('install' === mode) {
 			const fresh = await waitRow(page, 'cache-browser', r => 'not installed' === r.status);
