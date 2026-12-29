@@ -10,6 +10,11 @@
 			this.plugins = ko.observableArray();
 			this.errors = ko.observableArray();
 			this.log = ko.observableArray();
+			// keeps the newest line in view; waits for the text to be drawn
+			this.log.subscribe(() => setTimeout(() => {
+				const window = document.querySelector('.spm-log');
+				window && (window.scrollTop = window.scrollHeight);
+			}));
 			this.version = ko.observable('');
 			this.rate = ko.observable('');
 			this.busy = ko.observable(false);

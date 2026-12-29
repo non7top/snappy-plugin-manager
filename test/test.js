@@ -89,6 +89,8 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 		await page.waitForSelector('tr[data-plugin]');
 		await page.waitForSelector('.spm-check:not([disabled])', { visible: true });
 		check('hint before the check', await page.$eval('.spm-hint', e => null !== e.offsetParent));
+		check('log window shown from the start', await page.$eval('.spm-log',
+			e => null !== e.offsetParent && 'auto' === getComputedStyle(e).overflowY && e.clientHeight > 100));
 		await page.click('.spm-check');
 		const version = await page.$eval('.spm-version', e => e.textContent);
 		check('own version shown', /^\d+\.\d+\.\d+$/.test(version), version);
