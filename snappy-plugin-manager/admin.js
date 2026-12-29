@@ -52,9 +52,14 @@
 
 		row(plugin) {
 			const version = ko.observable(plugin.versions[0]),
-				installed = plugin.installed;
+				installed = plugin.installed,
+				update = plugin.managed && plugin.versions.length > 0 && newer(plugin.versions[0], installed);
 			return Object.assign(plugin, {
 				version,
+				update,
+				// own text colour too, so it reads on light and dark admin themes
+				tint: !plugin.managed || !plugin.versions.length ? {}
+					: { background: update ? '#cfe2ff' : '#d4edda', color: '#222' },
 				url: 'https://github.com/' + plugin.repo,
 				status: !plugin.configured ? 'repository is not in the list'
 					: plugin.foreign ? 'installed by other means, not managed'
@@ -62,7 +67,7 @@
 					: !plugin.checked ? ''
 					: !plugin.versions.length ? 'no installable release'
 					: !installed ? 'not installed'
-					: newer(plugin.versions[0], installed) ? 'update available'
+					: update ? 'update available'
 					: 'up to date',
 				canInstall: (!plugin.foreign || plugin.adoptable) && plugin.versions.length > 0,
 				label: ko.computed(() => plugin.foreign ? 'Take over'

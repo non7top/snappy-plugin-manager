@@ -19,24 +19,25 @@
 	<div data-bind="foreach: groups">
 		<div data-bind="attr: { 'data-type': type }">
 			<div class="legend" data-bind="text: title"></div>
-			<table class="table table-hover table-bordered" style="table-layout: fixed; width: 100%">
+			<table class="table table-striped table-hover table-bordered" style="table-layout: fixed; width: 100%">
 				<colgroup><col><col style="width: 8em"><col style="width: 14em"><col style="width: 17em"></colgroup>
 				<thead>
 					<tr><th>Name</th><th>Installed</th><th>Release</th><th></th></tr>
 				</thead>
 				<tbody data-bind="foreach: items">
 					<tr data-bind="attr: { 'data-plugin': name }">
-						<td>
+						<td data-bind="style: { boxShadow: update ? 'inset 4px 0 0 #0b5ed7' : '' }">
 							<a target="_blank" rel="noreferrer" data-bind="text: name, attr: { href: url }"></a>
 							<div data-bind="text: description"></div>
-							<small class="spm-status" data-bind="text: status"></small>
+							<small class="spm-status" data-bind="text: status, style: update
+								? { background: '#0b5ed7', color: '#fff', padding: '1px 6px', borderRadius: '3px', fontWeight: 'bold' } : {}"></small>
 							<div data-bind="visible: requires.length">
 								<small class="spm-requires" data-bind="text: 'Needs plugins: ' + requires.join(', ')"></small>
 							</div>
 						</td>
 						<td class="spm-installed" data-bind="text: installed"></td>
 						<td>
-							<select data-bind="visible: canInstall, options: versions, value: version, disable: $parent.page.busy"></select>
+							<select data-bind="style: tint, visible: canInstall, options: versions, value: version, disable: $parent.page.busy"></select>
 						</td>
 						<td>
 							<button type="button" class="btn btn-success spm-install"

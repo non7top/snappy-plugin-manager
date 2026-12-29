@@ -153,9 +153,23 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 		} else {
 			const old = await waitRow(page, 'cache-browser', r => 'update available' === r.status);
 			check('update offered', 'Update' === old.install);
+			const marks = await page.$$eval('tr[data-plugin]', rows => rows.map(tr => [tr.dataset.plugin,
+				getComputedStyle(tr.querySelector('.spm-status')).backgroundColor,
+				getComputedStyle(tr.querySelector('td')).boxShadow]));
+			const marked = marks.filter(([, colour, bar]) => 'rgb(11, 94, 215)' === colour && 'none' !== bar);
+			check('only the outdated row is marked', 1 === marked.length && 'cache-browser' === marked[0][0],
+				JSON.stringify(marks));
+			const tint = name => page.$eval(`tr[data-plugin="${name}"] select`, e => getComputedStyle(e).backgroundColor);
+			check('release tinted blue while an update waits', 'rgb(207, 226, 255)' === await tint('cache-browser'));
+			const stripes = await page.$$eval('div[data-type="plugin"] tbody tr', rows => rows.slice(0, 2)
+				.map(tr => getComputedStyle(tr.querySelector('td')).backgroundColor));
+			check('rows alternate', 2 === stripes.length && stripes[0] !== stripes[1], stripes.join(' | '));
+			await page.screenshot({ path: '/shots/update.png' });
 			await page.click('tr[data-plugin="cache-browser"] .spm-install');
 			const done = await waitRow(page, 'cache-browser', r => 'up to date' === r.status);
 			check('updated', '0.0.1' !== done.installed, done.installed);
+			check('release tinted green when up to date', 'rgb(212, 237, 218)' === await page.$eval(
+				'tr[data-plugin="cache-browser"] select', e => getComputedStyle(e).backgroundColor));
 			await page.screenshot({ path: '/shots/list.png' });
 			await page.click('tr[data-plugin="cache-browser"] .spm-uninstall');
 			const gone = await waitRow(page, 'cache-browser', r => 'not installed' === r.status);
