@@ -4,7 +4,7 @@ class SnappyPluginManagerPlugin extends \RainLoop\Plugins\AbstractPlugin
 {
 	const
 		NAME        = 'Plugin Manager',
-		VERSION     = '0.0.0', // x-release-please-version
+		VERSION     = '0.1.0', // x-release-please-version
 		AUTHOR      = 'non7top',
 		URL         = 'https://github.com/non7top/snappy-plugin-manager',
 		LICENSE     = 'Apache-2.0',
