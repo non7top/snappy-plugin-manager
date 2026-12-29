@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/non7top/snappy-plugin-manager/compare/v0.5.0...v0.6.0) (2026-12-29)
+
+
+### Features
+
+* **admin:** show the log as a window that is always there ([ac47afa](https://github.com/non7top/snappy-plugin-manager/commit/ac47afaefc257ea1fbab425b100b6c67393fe5c5))
+* let a theme require plugins, installing those whose repository is listed ([b9b5eaf](https://github.com/non7top/snappy-plugin-manager/commit/b9b5eafd87e739b243f6906a66e451f3b3faba48))
+* let a theme require plugins, installing those whose repository is listed ([e5c2b93](https://github.com/non7top/snappy-plugin-manager/commit/e5c2b939b8df37302045c61c87a6d77e60934d89))
+* list themes apart from plugins, told apart by repository name ([d8e404c](https://github.com/non7top/snappy-plugin-manager/commit/d8e404c9517d8545e3971d347cd36f960ae7ae93))
+* list themes apart from plugins, told apart by repository name ([a28ede7](https://github.com/non7top/snappy-plugin-manager/commit/a28ede7412d61844b70520231d55159305b57420))
+* log each action's steps on the page and in SnappyMail's log ([9a9ed5d](https://github.com/non7top/snappy-plugin-manager/commit/9a9ed5dc04ea7d7b5820fbd27a7b4b8fba72fe9f))
+* log each action's steps on the page and in SnappyMail's log ([8ecfaed](https://github.com/non7top/snappy-plugin-manager/commit/8ecfaed1ed124287acb6a9fa99b2e0e7928669b6))
+
 ## [0.5.0](https://github.com/non7top/snappy-plugin-manager/compare/v0.4.0...v0.5.0) (2026-12-29)
 
 
