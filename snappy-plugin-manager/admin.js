@@ -1,0 +1,85 @@
+(rl => {
+	if (!rl) {
+		return;
+	}
+
+	const newer = (a, b) => 0 < a.localeCompare(b, undefined, { numeric: true });
+
+	class SnappyPluginManagerAdminSettings {
+		constructor() {
+			this.plugins = ko.observableArray();
+			this.errors = ko.observableArray();
+			this.busy = ko.observable(false);
+			this.checked = false;
+		}
+
+		onShow() {
+			this.load(this.checked);
+		}
+
+		check() {
+			this.load(true);
+		}
+
+		load(check) {
+			this.request('SpmList', { check: check ? 1 : 0 }, data => {
+				this.checked = check;
+				this.errors(data.errors);
+				this.plugins(data.plugins.map(plugin => this.row(plugin)));
+			});
+		}
+
+		row(plugin) {
+			const version = ko.observable(plugin.versions[0]),
+				installed = plugin.installed;
+			return Object.assign(plugin, {
+				version,
+				url: 'https://github.com/' + plugin.repo,
+				status: !plugin.configured ? 'repository is not in the list'
+					: plugin.foreign ? 'installed by other means, not managed'
+					: plugin.error ? plugin.error
+					: !plugin.checked ? ''
+					: !plugin.versions.length ? 'no installable release'
+					: !installed ? 'not installed'
+					: newer(plugin.versions[0], installed) ? 'update available'
+					: 'up to date',
+				canInstall: !plugin.foreign && plugin.versions.length > 0,
+				label: ko.computed(() => !installed ? 'Install'
+					: newer(version() || '', installed) ? 'Update'
+					: version() === installed ? 'Reinstall'
+					: 'Downgrade')
+			});
+		}
+
+		install(plugin) {
+			this.request('SpmInstall', { repo: plugin.repo, version: plugin.version() }, () => this.load(true));
+		}
+
+		uninstall(plugin) {
+			if (confirm('Uninstall ' + plugin.name + '?')) {
+				this.request('SpmUninstall', { name: plugin.name }, () => this.load(this.checked));
+			}
+		}
+
+		request(action, params, done) {
+			if (this.busy()) {
+				return;
+			}
+			this.busy(true);
+			rl.pluginRemoteRequest((iError, response) => {
+				this.busy(false);
+				const result = response?.Result;
+				if (iError || !result) {
+					this.errors(['Request failed' + (iError ? ' (' + iError + ')' : '')]);
+				} else if (result.error) {
+					this.errors([result.error]);
+				} else {
+					done(result.data);
+				}
+			}, action, params, 300000);
+		}
+	}
+
+	rl.addSettingsViewModelForAdmin(SnappyPluginManagerAdminSettings, 'SnappyPluginManagerSettings',
+		'Plugin Manager', 'plugin-manager');
+})(window.rl);

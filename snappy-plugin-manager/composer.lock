@@ -1,0 +1,636 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "f9fffadcda4073aa4eaeaaed61530e36",
+    "packages": [
+        {
+            "name": "k2gl/dsse",
+            "version": "1.4.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/k2gl/dsse.git",
+                "reference": "71b9e5ca1f21ce225ac82a15aadde5bcb63d2439"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/k2gl/dsse/zipball/71b9e5ca1f21ce225ac82a15aadde5bcb63d2439",
+                "reference": "71b9e5ca1f21ce225ac82a15aadde5bcb63d2439",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.1"
+            },
+            "require-dev": {
+                "k2gl/phpunit-fluent-assertions": "^12",
+                "laravel/pint": "~1.20.0",
+                "phpstan/phpstan": "^2.1",
+                "phpunit/phpunit": "^10|^11|^12"
+            },
+            "suggest": {
+                "ext-openssl": "Required by the ECDSA (P-256/384/521) and RSA (PKCS#1 v1.5) signers/verifiers.",
+                "ext-sodium": "Required by Ed25519Signer / Ed25519Verifier (Ed25519)."
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "K2gl\\Dsse\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Nick Harin",
+                    "email": "l0gic@ya.ru"
+                }
+            ],
+            "description": "Sign and verify DSSE (Dead Simple Signing Envelope) payloads in PHP, with pluggable keys",
+            "homepage": "https://github.com/k2gl/dsse",
+            "keywords": [
+                "ECDSA",
+                "Ed25519",
+                "attestation",
+                "dsse",
+                "envelope",
+                "in-toto",
+                "pae",
+                "signature",
+                "signing",
+                "sigstore",
+                "slsa",
+                "supply-chain"
+            ],
+            "support": {
+                "issues": "https://github.com/k2gl/dsse/issues",
+                "source": "https://github.com/k2gl/dsse"
+            },
+            "time": "2026-09-17T17:16:12+00:00"
+        },
+        {
+            "name": "k2gl/in-toto-attestation",
+            "version": "1.3.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/k2gl/in-toto-attestation.git",
+                "reference": "aa11895b6fb701698ae05ed566cd62c3851abf01"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/k2gl/in-toto-attestation/zipball/aa11895b6fb701698ae05ed566cd62c3851abf01",
+                "reference": "aa11895b6fb701698ae05ed566cd62c3851abf01",
+                "shasum": ""
+            },
+            "require": {
+                "k2gl/dsse": "^1.0",
+                "php": ">=8.1"
+            },
+            "require-dev": {
+                "k2gl/phpunit-fluent-assertions": "^12",
+                "laravel/pint": "~1.20.0",
+                "phpstan/phpstan": "^2.1",
+                "phpunit/phpunit": "^10|^11|^12"
+            },
+            "suggest": {
+                "ext-sodium": "Required by the Ed25519 signer/verifier from k2gl/dsse used in the examples and tests."
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "K2gl\\InToto\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Nick Harin",
+                    "email": "l0gic@ya.ru"
+                }
+            ],
+            "description": "Build, sign and verify in-toto attestation Statements (v1 and v0.1) in PHP",
+            "homepage": "https://github.com/k2gl/in-toto-attestation",
+            "keywords": [
+                "attestation",
+                "dsse",
+                "in-toto",
+                "provenance",
+                "signing",
+                "sigstore",
+                "slsa",
+                "statement",
+                "supply-chain"
+            ],
+            "support": {
+                "issues": "https://github.com/k2gl/in-toto-attestation/issues",
+                "source": "https://github.com/k2gl/in-toto-attestation"
+            },
+            "time": "2026-09-04T03:23:30+00:00"
+        },
+        {
+            "name": "k2gl/signed-note",
+            "version": "1.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/k2gl/signed-note.git",
+                "reference": "948692721eb349eef18bed2435dd7db926b68a37"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/k2gl/signed-note/zipball/948692721eb349eef18bed2435dd7db926b68a37",
+                "reference": "948692721eb349eef18bed2435dd7db926b68a37",
+                "shasum": ""
+            },
+            "require": {
+                "k2gl/dsse": "^1.3",
+                "php": ">=8.1"
+            },
+            "require-dev": {
+                "k2gl/composer-attest": "^1.1",
+                "k2gl/composer-license-gate": "^1.0",
+                "k2gl/phpunit-fluent-assertions": "^12",
+                "laravel/pint": "~1.20.0",
+                "phpstan/phpstan": "^2.1",
+                "phpunit/phpunit": "^10|^11|^12"
+            },
+            "suggest": {
+                "ext-openssl": "Required to verify ECDSA-signed notes, such as Rekor v1 checkpoints.",
+                "ext-sodium": "Required for Ed25519 notes (the standard sumdb/checkpoint algorithm)."
+            },
+            "type": "library",
+            "extra": {
+                "k2gl-attest": {
+                    "mode": "warn"
+                },
+                "k2gl-license-gate": {
+                    "mode": "warn",
+                    "allow": [
+                        "MIT",
+                        "BSD-2-Clause",
+                        "BSD-3-Clause",
+                        "Apache-2.0",
+                        "ISC"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "K2gl\\SignedNote\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Nick Harin",
+                    "email": "l0gic@ya.ru"
+                }
+            ],
+            "description": "Parse, verify and sign signed notes - the transparency-log / Go sumdb format used by Sigstore Rekor checkpoints - in PHP",
+            "homepage": "https://github.com/k2gl/signed-note",
+            "keywords": [
+                "Ed25519",
+                "checkpoint",
+                "note",
+                "rekor",
+                "signed-note",
+                "signing",
+                "sigstore",
+                "sumdb",
+                "supply-chain",
+                "transparency-log"
+            ],
+            "support": {
+                "issues": "https://github.com/k2gl/signed-note/issues",
+                "source": "https://github.com/k2gl/signed-note"
+            },
+            "time": "2026-09-17T16:51:38+00:00"
+        },
+        {
+            "name": "k2gl/sigstore-verify",
+            "version": "1.7.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/k2gl/sigstore-verify.git",
+                "reference": "069c0cf29dacbcea1e5fef8626876d67193d99c0"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/k2gl/sigstore-verify/zipball/069c0cf29dacbcea1e5fef8626876d67193d99c0",
+                "reference": "069c0cf29dacbcea1e5fef8626876d67193d99c0",
+                "shasum": ""
+            },
+            "require": {
+                "ext-json": "*",
+                "ext-openssl": "*",
+                "k2gl/in-toto-attestation": "^1.0",
+                "k2gl/signed-note": "^1.1",
+                "k2gl/tuf": "^1.0",
+                "php": ">=8.1",
+                "phpseclib/phpseclib": "^3.0.60 || ^4.0.5"
+            },
+            "require-dev": {
+                "k2gl/phpunit-fluent-assertions": "^12|^13",
+                "k2gl/sigstore-sign": "^1.1",
+                "nyholm/psr7": "^1.8",
+                "phpstan/phpstan": "^2.1",
+                "phpunit/phpunit": "^10|^11|^12|^13",
+                "symfony/http-client": "^6.4|^7.0"
+            },
+            "suggest": {
+                "ext-sodium": "Ed25519 verification - DSSE Ed25519 keys and Rekor v2 checkpoint notes"
+            },
+            "bin": [
+                "bin/sigstore-verify"
+            ],
+            "type": "library",
+            "autoload": {
+                "files": [
+                    "src/phpseclib4-compat.php"
+                ],
+                "psr-4": {
+                    "K2gl\\Sigstore\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Nick Harin",
+                    "email": "l0gic@ya.ru"
+                }
+            ],
+            "description": "Offline Sigstore bundle verifier for PHP (Fulcio, Rekor, identity policy)",
+            "homepage": "https://github.com/k2gl/sigstore-verify",
+            "keywords": [
+                "attestation",
+                "bundle",
+                "dsse",
+                "fulcio",
+                "in-toto",
+                "rekor",
+                "sigstore",
+                "slsa",
+                "supply-chain",
+                "transparency-log"
+            ],
+            "support": {
+                "issues": "https://github.com/k2gl/sigstore-verify/issues",
+                "source": "https://github.com/k2gl/sigstore-verify"
+            },
+            "time": "2026-12-23T03:44:53+00:00"
+        },
+        {
+            "name": "k2gl/tuf",
+            "version": "1.2.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/k2gl/tuf.git",
+                "reference": "4f3ce635374feab0e7e356a230da0f6cc15c17f2"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/k2gl/tuf/zipball/4f3ce635374feab0e7e356a230da0f6cc15c17f2",
+                "reference": "4f3ce635374feab0e7e356a230da0f6cc15c17f2",
+                "shasum": ""
+            },
+            "require": {
+                "ext-json": "*",
+                "php": ">=8.1"
+            },
+            "require-dev": {
+                "k2gl/phpunit-fluent-assertions": "^12|^13",
+                "phpstan/phpstan": "^2.1",
+                "phpunit/phpunit": "^10|^11|^12|^13"
+            },
+            "suggest": {
+                "ext-openssl": "ECDSA P-256 and RSASSA-PSS signature verification (ecdsa-sha2-nistp256, rsassa-pss-sha256 key schemes)",
+                "ext-sodium": "Ed25519 signature verification (ed25519 key scheme)"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "K2gl\\Tuf\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Nick Harin",
+                    "email": "l0gic@ya.ru"
+                }
+            ],
+            "description": "TUF (The Update Framework) client for PHP: fetch and verify signed metadata and targets",
+            "homepage": "https://github.com/k2gl/tuf",
+            "keywords": [
+                "metadata",
+                "security",
+                "signing",
+                "sigstore",
+                "supply-chain",
+                "the-update-framework",
+                "trust-root",
+                "tuf"
+            ],
+            "support": {
+                "issues": "https://github.com/k2gl/tuf/issues",
+                "source": "https://github.com/k2gl/tuf"
+            },
+            "time": "2026-12-16T15:06:01+00:00"
+        },
+        {
+            "name": "paragonie/constant_time_encoding",
+            "version": "v3.1.5",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/paragonie/constant_time_encoding.git",
+                "reference": "ceed38ba49d98b85808edfc4f04750ff61eb9739"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/paragonie/constant_time_encoding/zipball/ceed38ba49d98b85808edfc4f04750ff61eb9739",
+                "reference": "ceed38ba49d98b85808edfc4f04750ff61eb9739",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8"
+            },
+            "require-dev": {
+                "infection/infection": "^0",
+                "nikic/php-fuzzer": "^0",
+                "phpunit/phpunit": "^9|^10|^11",
+                "vimeo/psalm": "^4|^5|^6"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "ParagonIE\\ConstantTime\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Paragon Initiative Enterprises",
+                    "email": "security@paragonie.com",
+                    "homepage": "https://paragonie.com",
+                    "role": "Maintainer"
+                },
+                {
+                    "name": "Steve 'Sc00bz' Thomas",
+                    "email": "steve@tobtu.com",
+                    "homepage": "https://www.tobtu.com",
+                    "role": "Original Developer"
+                }
+            ],
+            "description": "Constant-time Implementations of RFC 4648 Encoding (Base-64, Base-32, Base-16)",
+            "keywords": [
+                "base16",
+                "base32",
+                "base32_decode",
+                "base32_encode",
+                "base64",
+                "base64_decode",
+                "base64_encode",
+                "bin2hex",
+                "encoding",
+                "hex",
+                "hex2bin",
+                "rfc4648"
+            ],
+            "support": {
+                "email": "info@paragonie.com",
+                "issues": "https://github.com/paragonie/constant_time_encoding/issues",
+                "source": "https://github.com/paragonie/constant_time_encoding"
+            },
+            "time": "2026-11-18T13:55:22+00:00"
+        },
+        {
+            "name": "phpseclib/phpseclib",
+            "version": "4.0.5",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/phpseclib/phpseclib.git",
+                "reference": "1b897b63639864ddc5506a806cb81162b16f7bef"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/phpseclib/phpseclib/zipball/1b897b63639864ddc5506a806cb81162b16f7bef",
+                "reference": "1b897b63639864ddc5506a806cb81162b16f7bef",
+                "shasum": ""
+            },
+            "require": {
+                "paragonie/constant_time_encoding": "^2|^3",
+                "php": ">=8.1",
+                "symfony/polyfill-php82": "^1.26"
+            },
+            "require-dev": {
+                "brianium/paratest": "7.31.0",
+                "ext-xml": "*",
+                "php-parallel-lint/php-parallel-lint": "1.4.0",
+                "phpstan/phpstan": "2.4.0",
+                "phpstan/phpstan-phpunit": "2.1.11",
+                "phpunit/phpunit": "13.5.2",
+                "squizlabs/php_codesniffer": "4.0.4"
+            },
+            "suggest": {
+                "ext-dom": "Install the DOM extension to load XML formatted public keys.",
+                "ext-gmp": "Install the GMP (GNU Multiple Precision) extension in order to speed up arbitrary precision integer arithmetic operations.",
+                "ext-openssl": "Install the OpenSSL extension in order to speed up a wide variety of cryptographic operations.",
+                "ext-sodium": "SSH2/SFTP can make use of some algorithms provided by the libsodium-php extension."
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "phpseclib4\\": "phpseclib/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Jim Wigginton",
+                    "email": "terrafrost@php.net",
+                    "role": "Lead Developer"
+                },
+                {
+                    "name": "Patrick Monnerat",
+                    "email": "pm@datasphere.ch",
+                    "role": "Developer"
+                },
+                {
+                    "name": "Andreas Fischer",
+                    "email": "bantu@phpbb.com",
+                    "role": "Developer"
+                },
+                {
+                    "name": "Hans-Jürgen Petrich",
+                    "email": "petrich@tronic-media.com",
+                    "role": "Developer"
+                },
+                {
+                    "name": "Graham Campbell",
+                    "email": "graham@alt-three.com",
+                    "role": "Developer"
+                },
+                {
+                    "name": "Jack Worman",
+                    "email": "jack.worman@proton.me",
+                    "role": "Developer"
+                }
+            ],
+            "description": "PHP Secure Communications Library - Pure-PHP implementations of RSA, AES, SSH2, SFTP, X.509 etc.",
+            "homepage": "https://phpseclib.com/",
+            "keywords": [
+                "BigInteger",
+                "aes",
+                "asn.1",
+                "asn1",
+                "blowfish",
+                "crypto",
+                "cryptography",
+                "encryption",
+                "rsa",
+                "security",
+                "sftp",
+                "signature",
+                "signing",
+                "ssh",
+                "twofish",
+                "x.509",
+                "x509"
+            ],
+            "support": {
+                "issues": "https://github.com/phpseclib/phpseclib/issues",
+                "source": "https://github.com/phpseclib/phpseclib/tree/4.0.5"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/terrafrost",
+                    "type": "github"
+                },
+                {
+                    "url": "https://www.patreon.com/phpseclib",
+                    "type": "patreon"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/phpseclib/phpseclib",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-12-21T05:14:19+00:00"
+        },
+        {
+            "name": "symfony/polyfill-php82",
+            "version": "v1.43.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/polyfill-php82.git",
+                "reference": "843bbe8b2a7934307b749751eede0f111f5d1cfc"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/polyfill-php82/zipball/843bbe8b2a7934307b749751eede0f111f5d1cfc",
+                "reference": "843bbe8b2a7934307b749751eede0f111f5d1cfc",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=7.2"
+            },
+            "type": "library",
+            "extra": {
+                "thanks": {
+                    "url": "https://github.com/symfony/polyfill",
+                    "name": "symfony/polyfill"
+                }
+            },
+            "autoload": {
+                "files": [
+                    "bootstrap.php"
+                ],
+                "psr-4": {
+                    "Symfony\\Polyfill\\Php82\\": ""
+                },
+                "classmap": [
+                    "Resources/stubs"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Nicolas Grekas",
+                    "email": "p@tchwork.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Symfony polyfill backporting some PHP 8.2+ features to lower PHP versions",
+            "homepage": "https://symfony.com",
+            "keywords": [
+                "compatibility",
+                "polyfill",
+                "portable",
+                "shim"
+            ],
+            "support": {
+                "source": "https://github.com/symfony/polyfill-php82/tree/v1.43.0"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-09-25T15:50:05+00:00"
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {
+        "php": ">=8.1",
+        "ext-openssl": "*"
+    },
+    "platform-dev": {},
+    "platform-overrides": {
+        "php": "8.1.0"
+    },
+    "plugin-api-version": "2.9.0"
+}

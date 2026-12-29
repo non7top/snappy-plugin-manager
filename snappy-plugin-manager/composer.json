@@ -1,0 +1,16 @@
+{
+    "name": "non7top/snappy-plugin-manager",
+    "description": "Runtime dependencies bundled into the SnappyMail plugin-manager plugin.",
+    "license": "Apache-2.0",
+    "require": {
+        "php": ">=8.1",
+        "ext-openssl": "*",
+        "k2gl/sigstore-verify": "^1.0"
+    },
+    "config": {
+        "platform": {
+            "php": "8.1.0"
+        },
+        "sort-packages": true
+    }
+}

@@ -1,2 +1,68 @@
 # snappy-plugin-manager
-SnappyMail plugin that installs and updates plugins and themes from signed GitHub releases
+
+A [SnappyMail](https://github.com/the-djmaze/snappymail) plugin that installs, updates
+and uninstalls plugins and themes from GitHub releases, verified with
+[Sigstore](https://k2gl.com/packages/sigstore-verify).
+
+It adds "Plugin Manager" to the menu of the admin panel.
+
+## Install
+
+Unpack `snappy-plugin-manager-X.Y.Z.tgz` from the
+[latest release](https://github.com/non7top/snappy-plugin-manager/releases/latest)
+into `data/_data_/_default_/plugins/`, enable the plugin under Extensions and list the
+repositories in its settings, one `https://github.com/owner/repo` per line.
+List `https://github.com/non7top/snappy-plugin-manager` to let it update itself.
+
+Needs PHP 8.1 with openssl and zlib, and outgoing HTTPS to `api.github.com`,
+`github.com`, `*.githubusercontent.com` and `tuf-repo-cdn.sigstore.dev`.
+Tested with SnappyMail 3.3.3.
+
+## What a repository must provide
+
+| | |
+|---|---|
+| name | the repository name without `snappymail-`: lowercase letters, digits, `-` |
+| description | the repository description |
+| versions | releases tagged `vX.Y.Z`; drafts and prereleases are ignored |
+| assets | `<name>-X.Y.Z.tgz` and `<name>-X.Y.Z.tgz.cosign.bundle` (`cosign sign-blob --bundle`) |
+| signer | `.github/workflows/release.yml` of the same repository |
+| archive | gzip tar made by GNU tar, plain files and folders below `<name>/` only |
+
+A plugin has `<name>/index.php` with `class <Name>Plugin` and `VERSION = 'X.Y.Z'`.
+
+A theme has `<name>/styles.css` or `styles.less` and `<name>/VERSION` containing
+`X.Y.Z`, and only static files (css, less, images, fonts, md, LICENSE, NOTICE).
+It is installed into `themes/<name>/` and selected as `<name>@custom`.
+
+## What it touches
+
+Only what it installed itself, marked by `.snappy-plugin-manager.json` in the folder.
+Anything else under the same name is shown as not managed and left alone.
+
+Releases are checked when you press "Check for updates"; nothing runs on its own.
+GitHub allows 60 anonymous API requests per hour and IP, and a check takes two per
+repository.
+
+The signature proves that the release workflow of that repository built the archive.
+It says nothing about what the code does, so list only repositories you trust.
+
+## Verify a release of this plugin
+
+```
+gh attestation verify snappy-plugin-manager-X.Y.Z.tgz --repo non7top/snappy-plugin-manager
+```
+
+## Development
+
+```
+make test
+make lint
+```
+
+Both run in containers. The test installs a real release from GitHub, using about 30 requests
+of the limit above; it waits for the reset if fewer than 32 are left.
+
+## License
+
+Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
