@@ -1,9 +1,10 @@
 <div class="form-horizontal">
-	<div class="legend">Plugin Manager</div>
+	<div class="legend">Plugin Manager <small class="spm-version" data-bind="text: version"></small></div>
 	<p>Repositories are set in the settings of this plugin under Extensions. New plugins are enabled there too; a new theme appears as name@custom in the theme list.</p>
 	<p>
 		<button type="button" class="btn btn-success spm-check" data-bind="click: check, disable: busy">Check for updates</button>
 		<i class="icon-spinner" data-bind="visible: busy"></i>
+		<span class="spm-hint" data-bind="visible: !checked() &amp;&amp; !busy()">Press "Check for updates" to see releases.</span>
 	</p>
 	<div data-bind="foreach: errors">
 		<div class="alert spm-error" data-bind="text: $data"></div>

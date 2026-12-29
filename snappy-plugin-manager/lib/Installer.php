@@ -30,9 +30,19 @@ class Installer
 	// themes are served by the web server, so nothing executable may get in
 	const THEME_FILES = '/(^(VERSION|LICENSE|NOTICE|README)$|\.(css|less|png|jpe?g|gif|svg|webp|woff2?|ttf|md)$)/D';
 
-	/** @return array{plugins: array, errors: string[]} */
-	public function list(string $config, bool $check): array
+	// how long an answer of the GitHub API is reused, unless a fresh one is asked for
+	const CACHE_SECONDS = 3600;
+
+	private bool $fresh = false;
+
+	public function __construct(private string $token = '')
 	{
+	}
+
+	/** @return array{plugins: array, errors: string[]} */
+	public function list(string $config, bool $check, bool $fresh = false): array
+	{
+		$this->fresh = $fresh;
 		$errors = array();
 		$plugins = array();
 		foreach ($this->repos($config, $errors) as $repo) {
@@ -235,7 +245,7 @@ class Installer
 
 	private function repoInfo(string $repo): array
 	{
-		$data = \json_decode($this->get("https://api.github.com/repos/{$repo}"), true);
+		$data = \json_decode($this->api("repos/{$repo}"), true);
 		// the signer identity is case sensitive and a renamed repository must not be followed
 		if (!isset($data['full_name']) || 0 !== \strcasecmp($data['full_name'], $repo)) {
 			throw new \RuntimeException("{$repo}: unexpected answer from GitHub");
@@ -249,7 +259,7 @@ class Installer
 	/** @return array<string, array{archive: string, bundle: string}> newest first */
 	private function releases(string $repo, string $name): array
 	{
-		$data = \json_decode($this->get("https://api.github.com/repos/{$repo}/releases?per_page=50"), true);
+		$data = \json_decode($this->api("repos/{$repo}/releases?per_page=50"), true);
 		if (!\is_array($data)) {
 			throw new \RuntimeException("{$repo}: cannot read releases");
 		}
@@ -276,6 +286,20 @@ class Installer
 		return $releases;
 	}
 
+	/** GitHub allows 60 anonymous API requests an hour, so answers are reused */
+	private function api(string $path): string
+	{
+		$cache = \RainLoop\Api::Actions()->Cacher();
+		$key = "/SnappyPluginManager/{$path}";
+		$saved = $this->fresh ? null : \json_decode((string) $cache->Get($key), true);
+		if (isset($saved['time'], $saved['body']) && \time() - $saved['time'] < static::CACHE_SECONDS) {
+			return $saved['body'];
+		}
+		$body = $this->get("https://api.github.com/{$path}");
+		$cache->Set($key, \json_encode(array('time' => \time(), 'body' => $body)));
+		return $body;
+	}
+
 	protected function get(string $url): string
 	{
 		$body = \fopen('php://temp', 'w+b');
@@ -289,6 +313,13 @@ class Installer
 			}
 			\ftruncate($body, 0);
 			$response = $this->request($target, $body);
+		}
+		if (\in_array($response->status, array(403, 429)) && '0' === $response->getHeader('x-ratelimit-remaining')) {
+			throw new \RuntimeException('GitHub request limit reached, try again after '
+				. \gmdate('H:i', (int) $response->getHeader('x-ratelimit-reset')) . ' UTC');
+		}
+		if (401 === $response->status) {
+			throw new \RuntimeException('GitHub refused the token, check it in the plugin settings');
 		}
 		if (200 !== $response->status) {
 			throw new \RuntimeException("HTTP {$response->status} from {$url}"
@@ -310,6 +341,13 @@ class Installer
 		$http->max_redirects = 0;
 		$http->verify_peer = true;
 		$http->streamBodyTo($body);
+		// only the API gets the token, never a download or the host it redirects to
+		if ('' !== $this->token && \str_starts_with($url, 'https://api.github.com/')) {
+			if (!\preg_match('/^[A-Za-z0-9_]+$/D', $this->token)) {
+				throw new \RuntimeException('The GitHub token has characters a token cannot have');
+			}
+			$http->addHeader("Authorization: Bearer {$this->token}");
+		}
 		$response = $http->doRequest('GET', $url);
 		if (!$response) {
 			throw new \RuntimeException("No answer from {$url}");

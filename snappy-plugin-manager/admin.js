@@ -9,21 +9,24 @@
 		constructor() {
 			this.plugins = ko.observableArray();
 			this.errors = ko.observableArray();
+			this.version = ko.observable('');
 			this.busy = ko.observable(false);
-			this.checked = false;
+			this.checked = ko.observable(false);
 		}
 
 		onShow() {
-			this.load(this.checked);
+			this.load(this.checked());
 		}
 
 		check() {
-			this.load(true);
+			this.load(true, true);
 		}
 
-		load(check) {
-			this.request('SpmList', { check: check ? 1 : 0 }, data => {
-				this.checked = check;
+		// only the button asks GitHub again, the server remembers the answers
+		load(check, fresh) {
+			this.request('SpmList', { check: check ? 1 : 0, fresh: fresh ? 1 : 0 }, data => {
+				this.checked(check);
+				this.version(data.version);
 				this.errors(data.errors);
 				this.plugins(data.plugins.map(plugin => this.row(plugin)));
 			});
@@ -63,7 +66,7 @@
 
 		uninstall(plugin) {
 			if (confirm('Uninstall ' + plugin.name + '?')) {
-				this.request('SpmUninstall', { name: plugin.name }, () => this.load(this.checked));
+				this.request('SpmUninstall', { name: plugin.name }, () => this.load(this.checked()));
 			}
 		}
 

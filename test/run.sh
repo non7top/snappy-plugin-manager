@@ -43,7 +43,16 @@ sed -i 's/"version":"[^"]*"/"version":"0.0.1"/' "$D/plugins/cache-browser/.snapp
 run_browser update
 test ! -e "$D/plugins/cache-browser"
 grep -q 'By hand' "$D/plugins/yandex-smartcaptcha/index.php"
+# one installed by hand that has releases, for "Take over"
+mkdir "$D/plugins/cache-browser"
+printf '<?php\nclass CacheBrowserPlugin extends \\RainLoop\\Plugins\\AbstractPlugin { const NAME = "By hand", VERSION = "0.0.1"; }\n' \
+    > "$D/plugins/cache-browser/index.php"
+run_browser takeover
+test ! -e "$D/plugins/cache-browser"
 
+run_browser token
+# stored encrypted
+test "$(grep -c ghp_endtoend "$D/configs/plugin-snappy-plugin-manager.json")" = 0
 # SnappyMail's exception handler exits 0, so the last line is required too
 compose exec -T -e PHP_INI_SCAN_DIR=:/tmp web php /test/verify.php | tee "$WORK/verify.log"
 grep -qx DONE "$WORK/verify.log"

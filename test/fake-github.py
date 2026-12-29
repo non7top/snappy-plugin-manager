@@ -18,7 +18,7 @@ REPOS = {
     ),
     'snappymail-yandex-smartcaptcha': ('SnappyMail plugin that requires Yandex SmartCaptcha to log in', []),
 }
-ANSWERS = {}
+ANSWERS = {f'/repos/{OWNER}/echo/releases?per_page=50': []}
 for repo, (description, releases) in REPOS.items():
     ANSWERS[f'/repos/{OWNER}/{repo}'] = {'full_name': f'{OWNER}/{repo}', 'description': description}
     ANSWERS[f'/repos/{OWNER}/{repo}/releases?per_page=50'] = releases
@@ -26,9 +26,19 @@ for repo, (description, releases) in REPOS.items():
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
+        sent = self.headers.get('Authorization', '')
+        print(f'authorization=[{sent}] {self.path}', flush=True)
         answer = ANSWERS.get(self.path)
+        status, headers = (404 if answer is None else 200), {}
+        # "echo" describes itself with what it was sent, "limited" has used up its requests
+        if self.path == f'/repos/{OWNER}/echo':
+            status, answer = 200, {'full_name': f'{OWNER}/echo', 'description': sent}
+        elif self.path == f'/repos/{OWNER}/limited':
+            status, headers = 403, {'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '45240'}
         body = json.dumps(answer).encode()
-        self.send_response(404 if answer is None else 200)
+        self.send_response(status)
+        for name, value in headers.items():
+            self.send_header(name, value)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()

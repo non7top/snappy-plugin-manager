@@ -56,10 +56,37 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 		await page.type('input[type=password]', password);
 		await page.keyboard.press('Enter');
 		await sleep(3000);
+		if ('token' === mode) {
+			const admin = (Action, params) => page.evaluate(async body => {
+				// SnappyMail's own admin actions exist only under ?admin
+				const response = await fetch('/?admin/Json/&q[]=/0/', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json', 'X-SM-Token': rl.settings.app('token') },
+					body: JSON.stringify(body)
+				});
+				return response.json();
+			}, { Action, ...params });
+			const id = 'snappy-plugin-manager',
+				repos = 'https://github.com/non7top/echo';
+			const saved = await admin('AdminPluginSettingsUpdate', { id, settings: { repos, token: 'ghp_endtoend' } });
+			check('token saved', true === saved.Result, JSON.stringify(saved));
+			const loaded = await admin('AdminPluginLoad', { id });
+			check('token not sent back to the browser', loaded.Result?.config?.some(p => 'token' === p.name)
+				&& !JSON.stringify(loaded).includes('ghp_endtoend'), JSON.stringify(loaded.Result?.config));
+			const list = await admin('PluginSpmList', { check: 1, fresh: 1 });
+			check('saved token used', 'Bearer ghp_endtoend' === list.Result?.data?.plugins[0].description, JSON.stringify(list));
+			await browser.close();
+			process.exit(failed ? 1 : 0);
+		}
 		await page.goto(URL + '#/plugin-manager', { waitUntil: 'domcontentloaded' });
 		await page.waitForSelector('tr[data-plugin]');
 		await page.waitForSelector('.spm-check:not([disabled])', { visible: true });
+		check('hint before the check', await page.$eval('.spm-hint', e => null !== e.offsetParent));
 		await page.click('.spm-check');
+		const version = await page.$eval('.spm-version', e => e.textContent);
+		check('own version shown', /^\d+\.\d+\.\d+$/.test(version), version);
+
+		await page.waitForSelector('.spm-hint', { hidden: true, timeout: 200000 });
 
 		if ('install' === mode) {
 			const fresh = await waitRow(page, 'cache-browser', r => 'not installed' === r.status);
@@ -70,6 +97,14 @@ const waitRow = async (page, name, test, timeout = 200000) => {
 			await page.click('tr[data-plugin="cache-browser"] .spm-install');
 			const done = await waitRow(page, 'cache-browser', r => 'up to date' === r.status);
 			check('installed and verified', !!done.installed && done.uninstall, done.installed);
+		} else if ('takeover' === mode) {
+			const byHand = await waitRow(page, 'cache-browser', r => 'Take over' === r.install);
+			check('take over offered', /not managed/.test(byHand.status) && !byHand.uninstall);
+			await page.click('tr[data-plugin="cache-browser"] .spm-install');
+			const done = await waitRow(page, 'cache-browser', r => 'up to date' === r.status);
+			check('taken over', !!done.installed && done.uninstall, done.installed);
+			await page.click('tr[data-plugin="cache-browser"] .spm-uninstall');
+			await waitRow(page, 'cache-browser', r => 'not installed' === r.status);
 		} else {
 			const old = await waitRow(page, 'cache-browser', r => 'update available' === r.status);
 			check('update offered', 'Update' === old.install);
