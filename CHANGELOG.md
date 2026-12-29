@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/non7top/snappy-plugin-manager/compare/v0.2.0...v0.3.0) (2026-12-29)
+
+
+### Features
+
+* **admin:** say to check for updates before releases are shown ([adcd1f9](https://github.com/non7top/snappy-plugin-manager/commit/adcd1f9f6f2d215f34cdc813bd581eb7de89776e))
+* **admin:** show the plugin version, and set its release date ([27a9777](https://github.com/non7top/snappy-plugin-manager/commit/27a97776f08ce6508d3ecdf803ea221b146bc9b3))
+* handle GitHub's request limit with saved answers, a reset time and an optional token ([ca58e2b](https://github.com/non7top/snappy-plugin-manager/commit/ca58e2b3d42c84fee2953182774a3cb6bb34ca6a))
+* handle the GitHub request limit, add a token setting, show the version ([01a0e5c](https://github.com/non7top/snappy-plugin-manager/commit/01a0e5c9b6d3725415b6bcd52a0c7ca2e84677d3))
+* name theme repositories snappymail-theme-&lt;name&gt; ([ea35eac](https://github.com/non7top/snappy-plugin-manager/commit/ea35eacf304c923a56707126873408999596dcb1))
+* name theme repositories snappymail-theme-&lt;name&gt; ([bac8991](https://github.com/non7top/snappy-plugin-manager/commit/bac899162fee0db4060fec9087f434d6d9155fca))
+
 ## [0.2.0](https://github.com/non7top/snappy-plugin-manager/compare/v0.1.0...v0.2.0) (2026-12-29)
 
 
