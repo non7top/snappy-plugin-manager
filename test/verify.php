@@ -123,6 +123,25 @@ $check('theme reinstalled without leftovers', 1 === \count(\glob(APP_INDEX_ROOT_
 $themes->uninstall('night');
 $check('theme uninstalled', !\is_dir($target));
 
+$refused = function (bool $takeOver) use ($themes, $url): bool {
+	try {
+		$themes->install($url, 'test/snappymail-night', '1.0.0', $takeOver);
+		return false;
+	} catch (\RuntimeException $e) {
+		return true;
+	}
+};
+\mkdir($target);
+\file_put_contents("{$target}/styles.css", 'by hand');
+$check('hand-installed theme not overwritten', $refused(false) && 'by hand' === \file_get_contents("{$target}/styles.css"));
+$check('hand-installed theme taken over', !$refused(true) && 'body{}' === \file_get_contents("{$target}/styles.css"));
+$themes->uninstall('night');
+\mkdir('/tmp/linked');
+\file_put_contents('/tmp/linked/styles.css', 'keep');
+\symlink('/tmp/linked', $target);
+$check('linked folder not taken over', $refused(true) && \is_link($target) && 'keep' === \file_get_contents('/tmp/linked/styles.css'));
+\unlink($target);
+
 $self = new Crafted();
 $self->repo = 'non7top/snappy-plugin-manager';
 $self->version = '0.0.0';

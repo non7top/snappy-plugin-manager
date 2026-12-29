@@ -2,7 +2,7 @@
 	<div class="legend">Plugin Manager</div>
 	<p>Repositories are set in the settings of this plugin under Extensions. New plugins are enabled there too; a new theme appears as name@custom in the theme list.</p>
 	<p>
-		<button type="button" class="btn spm-check" data-bind="click: check, disable: busy">Check for updates</button>
+		<button type="button" class="btn btn-success spm-check" data-bind="click: check, disable: busy">Check for updates</button>
 		<i class="icon-spinner" data-bind="visible: busy"></i>
 	</p>
 	<div data-bind="foreach: errors">
@@ -25,9 +25,9 @@
 					<select data-bind="visible: canInstall, options: versions, value: version, disable: $parent.busy"></select>
 				</td>
 				<td>
-					<button type="button" class="btn spm-install"
+					<button type="button" class="btn btn-success spm-install"
 						data-bind="visible: canInstall, text: label, disable: $parent.busy, click: p => $parent.install(p)"></button>
-					<button type="button" class="btn spm-uninstall"
+					<button type="button" class="btn btn-danger spm-uninstall"
 						data-bind="visible: managed, disable: $parent.busy, click: p => $parent.uninstall(p)">Uninstall</button>
 				</td>
 			</tr>

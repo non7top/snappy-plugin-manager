@@ -38,7 +38,9 @@ It is installed into `themes/<name>/` and selected as `<name>@custom`.
 ## What it touches
 
 Only what it installed itself, marked by `.snappy-plugin-manager.json` in the folder.
-Anything else under the same name is shown as not managed and left alone.
+Anything else under the same name is shown as not managed and left alone, unless you press
+"Take over": that replaces its folder with the verified release. Plugin settings are kept,
+they live outside the folder. Linked folders and `.phar` plugins cannot be taken over.
 
 Releases are checked when you press "Check for updates"; nothing runs on its own.
 GitHub allows 60 anonymous API requests per hour and IP, and a check takes two per
