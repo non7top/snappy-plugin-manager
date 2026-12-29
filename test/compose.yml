@@ -13,10 +13,30 @@ services:
       PHP_CLI_SERVER_WORKERS: "4"
     volumes:
       - ${WORK:?}/snappymail:/app
+      - ${WORK:?}/tls:/tls:ro
       - .:/test:ro
     # without this an unanswered AAAA lookup costs SnappyMail about 8s per request
     dns_opt: ["timeout:2", "attempts:2"]
-    command: ["php", "-S", "0.0.0.0:8000", "-t", "/app"]
+    command: ["sh", "/test/web.sh"]
+    depends_on:
+      github:
+        condition: service_healthy
+
+  github:
+    image: python:3.13
+    labels: *labels
+    user: "${DOCKER_UID:?}:${DOCKER_GID:?}"
+    volumes:
+      - ${WORK:?}/tls:/tls
+      - .:/test:ro
+    command: ["python3", "-I", "/test/fake-github.py"]
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tls/ca.crt"]
+      interval: 1s
+      retries: 60
+    networks:
+      default:
+        aliases: [api.github.com]
 
   browser:
     image: mcp/puppeteer:latest
@@ -34,3 +54,7 @@ services:
 networks:
   default:
     labels: *labels
+    # SnappyMail refuses hosts with private addresses; this documentation range passes and is routed nowhere
+    ipam:
+      config:
+        - subnet: 203.0.113.0/24

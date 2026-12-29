@@ -62,8 +62,8 @@ make test
 make lint
 ```
 
-Both run in containers. The test installs a real release from GitHub, using about 30 requests
-of the limit above; it waits for the reset if fewer than 32 are left.
+Both run in containers. The test installs a real release from GitHub and answers
+`api.github.com` itself, so it uses none of the limit above.
 
 ## License
 

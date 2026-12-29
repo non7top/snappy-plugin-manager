@@ -144,7 +144,9 @@ $check('linked folder not taken over', $refused(true) && \is_link($target) && 'k
 
 $self = new Crafted();
 $self->repo = 'non7top/snappy-plugin-manager';
-$self->version = '0.0.0';
+// the archive is the working tree, so its version is whatever was released last
+\preg_match("/VERSION\s*=\s*'([\d.]+)'/", \file_get_contents("{$plugin}/index.php"), $match);
+$self->version = $match[1];
 $self->archive = \file_get_contents('/app/self.tgz');
 $self->install("https://github.com/{$self->repo}", $self->repo, $self->version);
 $check('updates itself', \is_file("{$plugin}/vendor/autoload.php") && \is_file("{$plugin}/.snappy-plugin-manager.json"));
@@ -165,4 +167,5 @@ if (\is_file(APP_PRIVATE_DATA . 'evil.css') || \is_file('/tmp/evil.css') || \is_
 	echo "FAIL refused package left files behind\n";
 	++$failed;
 }
+echo "DONE\n";
 exit($failed ? 1 : 0);
