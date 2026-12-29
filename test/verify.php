@@ -45,6 +45,13 @@ foreach ($cases as $case => [$change, $signer]) {
 		++$failed;
 	} catch (\K2gl\Sigstore\Exception\SigstoreException $e) {
 		echo "PASS {$case}: {$e->getMessage()}\n";
+		$log = \implode("\n", $installer->log());
+		if (!\str_contains($log, 'Checking the Sigstore attestation') || \str_contains($log, 'Attestation verified')) {
+			echo "FAIL {$case}: log does not stop at the check\n";
+			++$failed;
+		}
+		$installer = new Tampered();
+		$installer->change = fn($url, $body) => $body;
 	}
 }
 // crafted archives: the signature step is stubbed, everything after it is real
@@ -210,6 +217,10 @@ $listed = function (string $token) use ($echo, $forget) {
 	return (new Listed($token))->list($echo, true, true);
 };
 $sent = fn(string $token) => $listed($token)['plugins'][0];
+$logging = new Listed('ghp_secret');
+$forget();
+$logging->list($echo, true, true);
+$check('token not in the log', $logging->log() && !\str_contains(\implode($logging->log()), 'ghp_secret'));
 $check('token sent to the API', 'Bearer ghp_unit' === $sent('ghp_unit')['description']);
 $check('no token, no header', '' === $sent('')['description']);
 

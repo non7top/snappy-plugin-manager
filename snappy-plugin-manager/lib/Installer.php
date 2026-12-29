@@ -42,8 +42,23 @@ class Installer
 
 	private bool $all = false;
 
+	private array $log = array();
+
 	public function __construct(private string $token = '')
 	{
+	}
+
+	/** @return string[] what was done so far, oldest first */
+	public function log(): array
+	{
+		return $this->log;
+	}
+
+	/** also goes to SnappyMail's log, if the admin has enabled it */
+	private function note(string $message): void
+	{
+		$this->log[] = \gmdate('H:i:s') . " {$message}";
+		\SnappyMail\Log::info('snappy-plugin-manager', $message);
 	}
 
 	/** @return array{plugins: array, errors: string[], rate: ?array} */
@@ -120,8 +135,13 @@ class Installer
 			throw new \RuntimeException('Cannot create a working directory');
 		}
 		try {
+			$this->note("Installing {$name} {$version} from {$fullName}");
 			$archive = $this->get($release['archive']);
-			$this->verify($archive, $this->get($release['bundle']), $fullName);
+			$this->note('Archive downloaded: ' . \strlen($archive) . ' bytes, sha256 ' . \hash('sha256', $archive));
+			$bundle = $this->get($release['bundle']);
+			$this->note("Checking the Sigstore attestation: signed by .github/workflows/release.yml of {$fullName}");
+			$this->verify($archive, $bundle, $fullName);
+			$this->note('Attestation verified');
 
 			$this->extract($archive, "{$work}/out", $name);
 			$type = $this->assertPackage("{$work}/out", $name, $version);
@@ -146,6 +166,7 @@ class Installer
 				'description' => $description
 			)));
 			$this->swap("{$work}/out/{$name}", $target);
+			$this->note("Installed {$type} {$name} {$version}");
 			'theme' === $type && $this->clearThemeCache($name);
 		} finally {
 			\MailSo\Base\Utils::RecRmDir($work);
@@ -175,6 +196,7 @@ class Installer
 			throw new \RuntimeException("Cannot remove '{$name}'");
 		}
 		'theme' === $marker['type'] && $this->clearThemeCache($name);
+		$this->note("Uninstalled {$marker['type']} {$name}");
 	}
 
 	public static function pluginName(string $repo): string
@@ -323,6 +345,7 @@ class Installer
 		$key = "/SnappyPluginManager/{$url}";
 		$saved = $fresh ? null : \json_decode((string) $cache->Get($key), true);
 		if (isset($saved['time'], $saved['body']) && \time() - $saved['time'] < $seconds) {
+			$this->note("Using the saved answer for {$url}");
 			return $saved['body'];
 		}
 		$body = $this->get($url);
@@ -392,6 +415,8 @@ class Installer
 		if (!$response) {
 			throw new \RuntimeException("No answer from {$url}");
 		}
+		// a redirect target carries a signature in its query, which stays out of the log
+		\str_ends_with($url, '/rate_limit') || $this->note('GET ' . \explode('?', $url)[0] . " -> HTTP {$response->status}");
 		return $response;
 	}
 

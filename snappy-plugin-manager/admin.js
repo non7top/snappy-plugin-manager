@@ -9,6 +9,7 @@
 		constructor() {
 			this.plugins = ko.observableArray();
 			this.errors = ko.observableArray();
+			this.log = ko.observableArray();
 			this.version = ko.observable('');
 			this.rate = ko.observable('');
 			this.busy = ko.observable(false);
@@ -86,6 +87,8 @@
 			rl.pluginRemoteRequest((iError, response) => {
 				this.busy(false);
 				const result = response?.Result;
+				// kept across actions, so an install stays readable after the list reloads
+				this.log(this.log().concat(result?.log || []).slice(-200));
 				if (iError || !result) {
 					this.errors(['Request failed' + (iError ? ' (' + iError + ')' : '')]);
 				} else if (result.error) {
