@@ -44,6 +44,18 @@ of the release.
 
 A theme is selected as `<name>@custom`.
 
+### Installed file modes
+
+The web server reads a theme's images and fonts directly, and SnappyMail sets
+`umask(0077)`, so the manager sets modes with `chmod` instead of relying on the mode
+passed to `mkdir` or `copy`.
+
+- Everything from the theme archive is `0755` for folders and `0644` for files,
+  `styles.css` included, so there is no list of file types that bypass PHP.
+- `themes/` is `0755` when the manager creates it.
+- The manager's own `.snappy-plugin-manager.json` is `0600`: only PHP reads it.
+- Plugins are not covered by this rule.
+
 ### Required plugins
 
 A theme that needs plugins lists their folder names in `<name>/REQUIRES`, one per line:
